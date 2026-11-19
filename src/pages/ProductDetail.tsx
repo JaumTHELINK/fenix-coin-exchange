@@ -128,9 +128,17 @@ const ProductDetail = () => {
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Product Image */}
         <div className="lg:col-span-2">
-          <div className="flex h-64 sm:h-96 items-center justify-center rounded-xl bg-muted">
+          <div className="flex h-64 sm:h-96 items-center justify-center overflow-hidden rounded-xl bg-muted">
             {product.image_url ? (
-              <img src={product.image_url} alt={product.name} className="h-full w-full rounded-xl object-cover" />
+              <a
+                href={product.image_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Clique para ver a imagem em tamanho real"
+                className="flex h-full w-full items-center justify-center"
+              >
+                <img src={product.image_url} alt={product.name} className="max-h-full max-w-full rounded-xl object-contain" />
+              </a>
             ) : (
               <ShoppingBag className="h-16 w-16 text-muted-foreground" />
             )}
