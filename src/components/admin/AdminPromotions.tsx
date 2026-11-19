@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, Megaphone, Upload, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { compressImage } from "@/lib/compress-image";
 
 interface Promotion {
   id: string;
@@ -45,9 +46,10 @@ const AdminPromotions = () => {
   const handleImageUpload = async (file: File) => {
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop();
+      const { file: finalFile } = await compressImage(file);
+      const ext = finalFile.name.split(".").pop();
       const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from("promotion-images").upload(fileName, file);
+      const { error } = await supabase.storage.from("promotion-images").upload(fileName, finalFile);
       if (error) throw error;
       const { data: urlData } = supabase.storage.from("promotion-images").getPublicUrl(fileName);
       setForm(f => ({ ...f, image_url: urlData.publicUrl }));

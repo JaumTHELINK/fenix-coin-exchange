@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Plus, Pencil, Trash2, Upload, X, Image as ImageIcon, RotateCcw, Eye, EyeOff, PlusCircle, Store, ClipboardPaste } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { clipboardErrorMessage, fileFromPasteEvent, readImageFromClipboard, SUPPORTED_IMAGE_HINT } from "@/lib/clipboard-image";
+import { compressImage } from "@/lib/compress-image";
 
 interface ProductForm {
   name: string;
@@ -98,11 +99,13 @@ const AdminProducts = () => {
   const storeName = (id: string | null) => stores.find(s => s.id === id)?.name ?? "—";
 
   const uploadImage = async (file: File): Promise<string> => {
-    const ext = file.name.split(".").pop();
+    const { file: finalFile, compressed } = await compressImage(file);
+    const ext = finalFile.name.split(".").pop();
     const path = `${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage.from("product-images").upload(path, file);
+    const { error } = await supabase.storage.from("product-images").upload(path, finalFile);
     if (error) throw error;
     const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+    if (compressed) toast({ title: "Imagem otimizada", description: "A foto foi compactada para ocupar menos espaço." });
     return data.publicUrl;
   };
 

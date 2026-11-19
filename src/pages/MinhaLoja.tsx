@@ -11,6 +11,7 @@ import { Store as StoreIcon, Plus, Pencil, Trash2, Upload, X, Image as ImageIcon
 
 import { useToast } from "@/hooks/use-toast";
 import { clipboardErrorMessage, fileFromPasteEvent, readImageFromClipboard, SUPPORTED_IMAGE_HINT } from "@/lib/clipboard-image";
+import { compressImage } from "@/lib/compress-image";
 
 
 interface ProductForm {
@@ -34,9 +35,10 @@ const formatPhone = (value: string) => {
 const uploadImage = async (file: File, prefix: string, storeId: string): Promise<string> => {
   // Segurança (OWASP A01): imagens vão para a pasta da própria loja (`{storeId}/...`),
   // e a política de storage só permite gravar dentro dessa pasta.
-  const ext = (file.name.split(".").pop() ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const { file: finalFile } = await compressImage(file);
+  const ext = (finalFile.name.split(".").pop() ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${storeId}/${prefix}-${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from("product-images").upload(path, file);
+  const { error } = await supabase.storage.from("product-images").upload(path, finalFile);
   if (error) throw error;
   const { data } = supabase.storage.from("product-images").getPublicUrl(path);
   return data.publicUrl;
