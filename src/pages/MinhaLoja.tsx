@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Store as StoreIcon, Plus, Pencil, Trash2, Upload, X, Image as ImageIcon, RotateCcw, Eye, EyeOff, Save, ClipboardList, Phone, Settings } from "lucide-react";
+import { Store as StoreIcon, Plus, Pencil, Trash2, Upload, X, Image as ImageIcon, RotateCcw, Eye, EyeOff, Save, ClipboardList, Phone, Settings, ClipboardPaste } from "lucide-react";
 
 import { useToast } from "@/hooks/use-toast";
+import { clipboardErrorMessage, fileFromPasteEvent, readImageFromClipboard, SUPPORTED_IMAGE_HINT } from "@/lib/clipboard-image";
 
 
 interface ProductForm {
@@ -165,6 +166,55 @@ const MinhaLoja = () => {
       toast({ title: "Imagem enviada!" });
     } catch (err: any) {
       toast({ title: "Erro no upload", description: err.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const uploadPastedImage = async (file: File) => {
+    setUploading(true);
+    try {
+      if (!store?.id) throw new Error("Loja não encontrada.");
+      const url = await uploadImage(file, "product", store.id);
+      setForm((f) => ({ ...f, image_url: url }));
+      setPreviewUrl(url);
+      toast({ title: "Imagem colada!" });
+    } catch (err: any) {
+      toast({ title: "Erro ao colar", description: err.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Ctrl+V com o formulário aberto cola a imagem copiada.
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    let file: File | null = null;
+    try {
+      file = fileFromPasteEvent(e);
+    } catch (err: any) {
+      toast({ title: "Erro ao colar", description: err.message, variant: "destructive" });
+      return;
+    }
+    if (!file) return;
+    e.preventDefault();
+    await uploadPastedImage(file);
+  };
+
+  const pasteImage = async () => {
+    setUploading(true);
+    try {
+      const file = await readImageFromClipboard();
+      if (!file) {
+        toast({ title: "Nenhuma imagem para colar", description: `Copie uma imagem (${SUPPORTED_IMAGE_HINT}) e tente de novo.`, variant: "destructive" });
+        return;
+      }
+      if (!store?.id) throw new Error("Loja não encontrada.");
+      const url = await uploadImage(file, "product", store.id);
+      setForm((f) => ({ ...f, image_url: url }));
+      setPreviewUrl(url);
+      toast({ title: "Imagem colada!" });
+    } catch (err: any) {
+      toast({ title: "Erro ao colar", description: clipboardErrorMessage(err), variant: "destructive" });
     } finally {
       setUploading(false);
     }
@@ -575,7 +625,7 @@ const MinhaLoja = () => {
         </div>
 
         {showForm && (
-          <div className="rounded-xl bg-card p-6 shadow-card space-y-3">
+          <div className="rounded-xl bg-card p-6 shadow-card space-y-3" onPaste={handlePaste}>
             <h3 className="font-semibold text-foreground">{editing ? "Editar Produto" : "Novo Produto"}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Input placeholder="Nome" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
@@ -597,8 +647,12 @@ const MinhaLoja = () => {
                 <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
                   <Upload className="mr-2 h-4 w-4" />{uploading ? "Enviando..." : "Enviar imagem"}
                 </Button>
+                <Button type="button" variant="outline" size="sm" onClick={pasteImage} disabled={uploading}>
+                  <ClipboardPaste className="mr-2 h-4 w-4" />Colar imagem
+                </Button>
                 {previewUrl && <Button type="button" variant="ghost" size="sm" onClick={() => { setForm((f) => ({ ...f, image_url: "" })); setPreviewUrl(null); }}><X className="mr-1 h-3 w-3" /> Remover</Button>}
               </div>
+              <p className="text-xs text-muted-foreground">Ou pressione Ctrl+V com o formulário aberto. {SUPPORTED_IMAGE_HINT}</p>
               {previewUrl && (
                 <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-border">
                   <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
