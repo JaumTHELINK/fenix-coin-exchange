@@ -306,7 +306,7 @@ const AdminProducts = () => {
           <textarea placeholder="Descrição" className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground" rows={3} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
           <div className="space-y-2">
             <label className="text-sm font-medium text-foreground">Imagem do produto</label>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <input ref={fileRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
               <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
                 <Upload className="mr-2 h-4 w-4" />{uploading ? "Enviando..." : "Enviar imagem"}
