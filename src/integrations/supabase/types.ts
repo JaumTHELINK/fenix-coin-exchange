@@ -28,6 +28,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_materials?: string[]
           active?: boolean
@@ -66,6 +67,7 @@ export type Database = {
           read: boolean
           subject: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -96,6 +98,7 @@ export type Database = {
           quantity_per_fenix: number
           unit: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           examples?: string
@@ -128,6 +131,7 @@ export type Database = {
           threshold: number
           value: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -165,6 +169,7 @@ export type Database = {
           updated_at: string
           warn_value: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           crit_value: number
@@ -201,13 +206,13 @@ export type Database = {
           product_id: string | null
           product_name: string
           quantity: number
-          released_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           store_id: string
           total_fc: number
           unit_price_fc: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -217,7 +222,6 @@ export type Database = {
           product_id?: string | null
           product_name: string
           quantity?: number
-          released_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id: string
           total_fc?: number
@@ -233,7 +237,6 @@ export type Database = {
           product_id?: string | null
           product_name?: string
           quantity?: number
-          released_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id?: string
           total_fc?: number
@@ -265,6 +268,7 @@ export type Database = {
           label: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -296,6 +300,7 @@ export type Database = {
           store_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category?: string
@@ -351,6 +356,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           cpf?: string | null
@@ -398,6 +404,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -439,6 +446,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           address?: string | null
@@ -484,6 +492,7 @@ export type Database = {
           unit_price_fc: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -535,6 +544,7 @@ export type Database = {
           user_id: string
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: string
@@ -575,6 +585,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -592,24 +603,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      _compute_db_metrics: { Args: never; Returns: Json }
-      admin_record_transaction: {
-        Args: {
-          _amount?: number
-          _collection_point_id?: string
-          _description?: string
-          _material_id?: string
-          _mode: string
-          _quantity?: number
-          _user_id: string
-        }
-        Returns: Json
+      _compute_db_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
+      available_partner_store_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
-      available_partner_store_ids: { Args: never; Returns: string[] }
       cancel_store_order: { Args: { _order_id: string }; Returns: Json }
-      cleanup_old_orders: { Args: never; Returns: number }
-      deliver_store_order: { Args: { _order_id: string }; Returns: Json }
-      get_db_metrics: { Args: never; Returns: Json }
+      cleanup_old_orders: { Args: Record<PropertyKey, never>; Returns: number }
+      get_db_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -638,8 +639,14 @@ export type Database = {
         Args: { _product_id: string; _quantity?: number }
         Returns: Json
       }
-      release_pending_earnings: { Args: never; Returns: number }
-      release_pending_if_due: { Args: never; Returns: number }
+      release_pending_earnings: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      release_pending_if_due: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user" | "lojista"
