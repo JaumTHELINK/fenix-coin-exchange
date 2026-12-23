@@ -280,9 +280,9 @@ const MinhaLoja = () => {
     enabled: !!store,
   });
 
-  const updateOrderStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase.from("orders").update({ status: status as any }).eq("id", id);
+  const deliverOrder = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("deliver_store_order", { _order_id: id });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -367,8 +367,8 @@ const MinhaLoja = () => {
                         size="sm"
                         variant="default"
                         className="h-8 text-xs"
-                        onClick={() => updateOrderStatus.mutate({ id: o.id, status: "entregue" })}
-                        disabled={updateOrderStatus.isPending}
+                        onClick={() => deliverOrder.mutate(o.id)}
+                        disabled={deliverOrder.isPending}
                       >
                         Aprovar
                       </Button>
@@ -449,7 +449,7 @@ const MinhaLoja = () => {
         <div className="rounded-xl bg-card px-6 py-4 shadow-card">
           <p className="text-sm font-medium text-muted-foreground">Saldo pendente</p>
           <p className="text-2xl font-bold tabular-nums text-foreground">{Number(profile?.pending_balance ?? 0)} FC</p>
-          <p className="mt-1 text-xs text-muted-foreground">Liberado automaticamente no 5º dia útil de cada mês.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Pedidos entregues são liberados no 5º dia útil de cada mês.</p>
         </div>
       </div>
 

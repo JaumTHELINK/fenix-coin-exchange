@@ -109,42 +109,17 @@ const AdminTransactions = () => {
         }
       }
 
-      const isCredit = txMode !== "debito";
-      const category = txMode === "reciclagem" ? "reciclagem" : txMode === "debito" ? "troca" : "bonus";
-
-      const { error: txError } = await supabase.from("transactions").insert({
-        user_id: selectedUser,
-        type: isCredit ? "credit" : "debit",
-        category,
-        material: txMode === "reciclagem" ? selectedMaterialData!.material : null,
-        weight_kg: txMode === "reciclagem" ? Number(quantity) : null,
-        amount: effectiveAmount,
-        collection_point_id: selectedPoint || null,
-        description: description || (txMode === "reciclagem"
-          ? `Reciclagem de ${selectedMaterialData!.material}`
-          : txMode === "debito" ? "Débito/Resgate" : "Ajuste administrativo"),
+      // Extrato e saldo são gravados juntos no servidor, que também calcula o valor da reciclagem.
+      const { error } = await supabase.rpc("admin_record_transaction", {
+        _user_id: selectedUser,
+        _mode: txMode,
+        _material_id: txMode === "reciclagem" ? selectedMaterial : undefined,
+        _quantity: txMode === "reciclagem" ? Number(quantity) : undefined,
+        _amount: txMode === "reciclagem" ? undefined : effectiveAmount,
+        _collection_point_id: selectedPoint || undefined,
+        _description: description || undefined,
       });
-      if (txError) throw txError;
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("balance, total_recycled_kg")
-        .eq("user_id", selectedUser)
-        .single();
-
-      const currentBalance = profile?.balance ?? 0;
-      const newBalance = isCredit ? currentBalance + effectiveAmount : currentBalance - effectiveAmount;
-
-      const updatePayload: Record<string, number> = { balance: Math.max(0, newBalance) };
-      if (txMode === "reciclagem" && quantity) {
-        updatePayload.total_recycled_kg = (profile?.total_recycled_kg ?? 0) + Number(quantity);
-      }
-
-      const { error: balanceError } = await supabase
-        .from("profiles")
-        .update(updatePayload)
-        .eq("user_id", selectedUser);
-      if (balanceError) throw balanceError;
+      if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Transação registrada com sucesso!");

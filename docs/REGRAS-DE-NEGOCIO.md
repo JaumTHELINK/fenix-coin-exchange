@@ -5,6 +5,7 @@
 - FC é creditado ao usuário quando um administrador registra a entrega de material reciclável, conforme as taxas em `material_rates` (`quantity_per_fenix` / `fenix_per_unit`).
 - O extrato (`transactions`) é imutável: não há atualização nem exclusão de lançamentos.
 - Saldo, nível e volumes reciclados **nunca** podem ser alterados diretamente pelo usuário — triggers de proteção revertem qualquer tentativa; somente administradores e as funções financeiras internas alteram esses campos.
+- Lançamentos do admin passam por `admin_record_transaction`, que grava extrato e saldo na mesma operação e calcula a reciclagem no servidor.
 - Níveis do usuário são derivados do volume reciclado acumulado.
 
 ## Resgates
@@ -20,13 +21,15 @@
 - Pedidos pendentes ficam destacados; entregues com mais de 1 dia são arquivados na visão da loja.
 - Filtros por data, cliente, produto e status.
 - Apenas pedidos **pendentes** podem ser cancelados. O cancelamento estorna o valor exato ao cliente (`credit/estorno`), reverte o `pending_balance` do lojista e devolve o estoque.
-- Somente o dono da loja ou um administrador altera pedidos daquela loja.
-- Histórico é mantido por **2 anos**; registros mais antigos são removidos automaticamente.
+- Somente o dono da loja ou um administrador altera pedidos daquela loja, sempre por `deliver_store_order` ou `cancel_store_order`; edição direta da tabela é bloqueada.
+- Se um pedido antigo já teve o valor liberado, o cancelamento desconta do saldo do lojista e é recusado quando não há saldo suficiente.
+- Histórico é mantido por **2 anos**; registros mais antigos são removidos automaticamente, exceto pedidos com valor ainda pendente para o lojista.
 
 ## Recebíveis do lojista (5º dia útil)
 
 - Vendas entram como `pending_balance` do lojista, não como saldo disponível.
-- Um job diário às 09:00 UTC chama `release_pending_if_due()`; no **5º dia útil do mês** todo o pendente vira saldo disponível, com lançamento `credit/venda` ("Liberação de vendas pendentes").
+- Um job diário às 09:00 UTC chama `release_pending_if_due()`; no **5º dia útil do mês** o valor dos pedidos **entregues** vira saldo disponível, com lançamento `credit/venda` ("Liberação de vendas pendentes").
+- Pedidos ainda não entregues continuam pendentes até a primeira liberação depois da entrega. `orders.released_at` registra o que já foi pago.
 - O cálculo considera apenas dias de semana (feriados nacionais não são tratados).
 - Lojistas também podem gastar seus FC em outras lojas parceiras, usando o saldo do próprio perfil.
 
@@ -35,4 +38,4 @@
 - CPF: máscara e validação dos dígitos verificadores; rejeita sequências repetidas.
 - Telefone: máscara `(99) 9999-9999` para fixo e `(99) 99999-9999` para celular.
 - Senha: mínimo 8 caracteres, com maiúscula, minúscula, número e caractere especial — exibida como checklist em tempo real no cadastro.
-- Usuários podem ser bloqueados pelo campo `is_active` do perfil.
+- Usuários podem ser bloqueados pelo campo `is_active` do perfil. Só outro administrador ativo muda esse campo; ninguém altera o próprio.

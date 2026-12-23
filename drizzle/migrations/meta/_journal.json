@@ -43,6 +43,13 @@
       "when": 1792688158168,
       "tag": "0005_grant_store_availability_service_access",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798052203135,
+      "tag": "0006_harden_financial_flows",
+      "breakpoints": true
     }
   ]
 }

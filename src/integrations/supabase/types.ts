@@ -201,6 +201,7 @@ export type Database = {
           product_id: string | null
           product_name: string
           quantity: number
+          released_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           store_id: string
           total_fc: number
@@ -216,6 +217,7 @@ export type Database = {
           product_id?: string | null
           product_name: string
           quantity?: number
+          released_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id: string
           total_fc?: number
@@ -231,6 +233,7 @@ export type Database = {
           product_id?: string | null
           product_name?: string
           quantity?: number
+          released_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id?: string
           total_fc?: number
@@ -590,9 +593,22 @@ export type Database = {
     }
     Functions: {
       _compute_db_metrics: { Args: never; Returns: Json }
+      admin_record_transaction: {
+        Args: {
+          _amount?: number
+          _collection_point_id?: string
+          _description?: string
+          _material_id?: string
+          _mode: string
+          _quantity?: number
+          _user_id: string
+        }
+        Returns: Json
+      }
       available_partner_store_ids: { Args: never; Returns: string[] }
       cancel_store_order: { Args: { _order_id: string }; Returns: Json }
       cleanup_old_orders: { Args: never; Returns: number }
+      deliver_store_order: { Args: { _order_id: string }; Returns: Json }
       get_db_metrics: { Args: never; Returns: Json }
       has_role: {
         Args: {
