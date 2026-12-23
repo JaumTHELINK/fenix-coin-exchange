@@ -1,4 +1,4 @@
-import { Coins, Scale, TrendingUp, Award, ShoppingBag, MapPin, ArrowRight, Receipt, Megaphone } from "lucide-react";
+import { Calculator, ClipboardList, Trophy, Coins, Scale, TrendingUp, Award, ShoppingBag, MapPin, ArrowRight, Receipt, Megaphone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
@@ -6,17 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAvailableStores } from "@/hooks/use-available-stores";
 import { useMaterialUnits } from "@/hooks/use-material-units";
 import { productAvailable } from "@/lib/catalog";
-import { formatCoins, formatFC } from "@/lib/format";
+import { formatCoins, formatFC, formatNumber } from "@/lib/format";
+import { levelProgress } from "@/lib/levels";
 import { formatRecycled, recycledTotals } from "@/lib/recycling";
-
-const getLevel = (totalKg: number) => {
-  if (totalKg >= 500) return "Mestre Eco";
-  if (totalKg >= 200) return "Especialista";
-  if (totalKg >= 100) return "Avançado";
-  if (totalKg >= 50) return "Intermediário";
-  if (totalKg >= 10) return "Aprendiz";
-  return "Iniciante";
-};
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -98,13 +90,13 @@ const Dashboard = () => {
     [others.length ? `+ ${others.join(" + ")}` : "", text].filter(Boolean).join(" · ");
 
   const totalTransactions = transactions.length;
-  const level = getLevel(totals.kg ?? 0);
+  const level = levelProgress(totals.kg ?? 0);
 
   const statsCards = [
     { label: "Saldo Atual", value: formatCoins(balance), subtitle: "Fênix Coins", icon: Coins, highlight: true },
     { label: "Total Reciclado", value: unitsLoading ? "…" : totalMain, subtitle: withOthers(totalOthers, `${totalTransactions} transações`), icon: Scale },
     { label: "Este Mês", value: unitsLoading ? "…" : monthMain, subtitle: withOthers(monthOthers, monthName), icon: TrendingUp },
-    { label: "Nível", value: unitsLoading ? "…" : level, subtitle: "Continue reciclando!", icon: Award },
+    { label: "Nível", value: unitsLoading ? "…" : level.current, subtitle: unitsLoading ? "" : level.next ? `Faltam ${formatNumber(level.missingKg)} kg para ${level.next}` : "Nível máximo!", icon: Award },
   ];
 
   return (
@@ -215,6 +207,15 @@ const Dashboard = () => {
               </Link>
               <Link to="/pontos" className="flex items-center gap-3 rounded-lg border border-border px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent">
                 <MapPin className="h-4 w-4 text-muted-foreground" /> Pontos de Coleta
+              </Link>
+              <Link to="/pedidos" className="flex items-center gap-3 rounded-lg border border-border px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+                <ClipboardList className="h-4 w-4 text-muted-foreground" /> Meus Pedidos
+              </Link>
+              <Link to="/simulador" className="flex items-center gap-3 rounded-lg border border-border px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+                <Calculator className="h-4 w-4 text-muted-foreground" /> Simular ganhos
+              </Link>
+              <Link to="/conquistas" className="flex items-center gap-3 rounded-lg border border-border px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+                <Trophy className="h-4 w-4 text-muted-foreground" /> Metas e Conquistas
               </Link>
             </div>
           </div>

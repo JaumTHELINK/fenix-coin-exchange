@@ -1,7 +1,7 @@
 import { formatNumber } from "@/lib/format";
 
 // A coluna `weight_kg` guarda a quantidade na unidade do material (kg, litros ou unidades).
-// A unidade fica em `material_rates`; sem ela (material removido ou inativo), assume-se kg.
+// Lançamentos antigos sem `unit` usam a unidade de `material_rates`; sem ela, assume-se kg.
 export type MaterialUnits = ReadonlyMap<string, string>;
 export type RecycledTotals = Record<string, number>;
 
@@ -21,16 +21,19 @@ export const buildMaterialUnits = (rates: readonly { material: string; unit: str
 export const unitOf = (material: string | null | undefined, units: MaterialUnits) =>
   units.get(materialKey(material ?? "")) ?? "kg";
 
+export const transactionUnit = (t: { material: string | null; unit?: string | null }, units: MaterialUnits) =>
+  t.unit ? normalizeUnit(t.unit) : unitOf(t.material, units);
+
 /** Soma as quantidades recicladas separando por unidade. */
 export function recycledTotals(
-  transactions: readonly { material: string | null; weight_kg: number | null }[],
+  transactions: readonly { material: string | null; weight_kg: number | null; unit?: string | null }[],
   units: MaterialUnits,
 ): RecycledTotals {
   const totals: RecycledTotals = {};
   for (const t of transactions) {
     const quantity = Number(t.weight_kg ?? 0);
     if (!(quantity > 0)) continue;
-    const unit = unitOf(t.material, units);
+    const unit = transactionUnit(t, units);
     totals[unit] = (totals[unit] ?? 0) + quantity;
   }
   return totals;

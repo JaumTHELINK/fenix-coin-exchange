@@ -1,7 +1,6 @@
-import { format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
-import { formatCoins, formatNumber } from "@/lib/format";
-import { unitOf, type MaterialUnits } from "@/lib/recycling";
+import { csvCoins, csvDate, csvNumber, csvText, toCsv } from "@/lib/csv";
+import { transactionUnit, type MaterialUnits } from "@/lib/recycling";
 
 type Transaction = Database["public"]["Tables"]["transactions"]["Row"];
 
@@ -21,27 +20,23 @@ export const normalizeCategory = (category: string) =>
 export const categoryLabel = (category: string) =>
   TRANSACTION_CATEGORIES.find((c) => c.value === normalizeCategory(category))?.label ?? category;
 
-// Segurança: textos iniciados por estes caracteres seriam executados como fórmula na planilha.
-const csvText = (value: string) => {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return `"${safe.replace(/"/g, '""')}"`;
-};
+type CsvTransaction = Pick<Transaction, "created_at" | "description" | "type" | "category" | "material" | "weight_kg" | "amount"> & { unit?: string | null };
 
-/** CSV com ";" e vírgula decimal, formato que o Excel em português abre direto. */
-export function statementCsv(transactions: readonly Transaction[], units: MaterialUnits): string {
-  const header = ["Data", "Descrição", "Tipo", "Categoria", "Material", "Quantidade", "Unidade", "Valor (FC)"];
-  const rows = transactions.map((t) => {
-    const hasQuantity = Number(t.weight_kg ?? 0) > 0;
-    return [
-      format(new Date(t.created_at), "dd/MM/yyyy HH:mm"),
-      csvText(t.description),
-      t.type === "credit" ? "Recebido" : "Gasto",
-      csvText(categoryLabel(t.category)),
-      csvText(t.material ?? ""),
-      hasQuantity ? formatNumber(t.weight_kg).replace(/\./g, "") : "",
-      hasQuantity ? unitOf(t.material, units) : "",
-      `${t.type === "credit" ? "" : "-"}${formatCoins(t.amount).replace(/\./g, "")}`,
-    ].join(";");
-  });
-  return "\uFEFF" + [header.join(";"), ...rows].join("\r\n");
+export const TRANSACTION_CSV_HEADER = ["Data", "Descrição", "Tipo", "Categoria", "Material", "Quantidade", "Unidade", "Valor (FC)"];
+
+export function transactionCsvRow(t: CsvTransaction, units: MaterialUnits): string[] {
+  const hasQuantity = Number(t.weight_kg ?? 0) > 0;
+  return [
+    csvDate(t.created_at),
+    csvText(t.description),
+    t.type === "credit" ? "Recebido" : "Gasto",
+    csvText(categoryLabel(t.category)),
+    csvText(t.material ?? ""),
+    hasQuantity ? csvNumber(t.weight_kg) : "",
+    hasQuantity ? transactionUnit(t, units) : "",
+    `${t.type === "credit" ? "" : "-"}${csvCoins(t.amount)}`,
+  ];
 }
+
+export const statementCsv = (transactions: readonly CsvTransaction[], units: MaterialUnits) =>
+  toCsv(TRANSACTION_CSV_HEADER, transactions.map((t) => transactionCsvRow(t, units)));

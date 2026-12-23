@@ -11,6 +11,7 @@ import { format, isAfter, isBefore, startOfDay, endOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { formatFC } from "@/lib/format";
+import { downloadCsv } from "@/lib/csv";
 import { normalizeCategory, statementCsv, TRANSACTION_CATEGORIES } from "@/lib/statement";
 import { useMaterialUnits } from "@/hooks/use-material-units";
 
@@ -55,17 +56,7 @@ const Extrato = () => {
 
   const hasDateFilter = dateFrom || dateTo;
 
-  const exportCsv = () => {
-    const blob = new Blob([statementCsv(filtered, units ?? new Map())], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `extrato-fenix-coins-${format(new Date(), "yyyy-MM-dd")}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const exportCsv = () => downloadCsv(statementCsv(filtered, units ?? new Map()), "extrato-fenix-coins");
 
   return (
     <div className="space-y-6">

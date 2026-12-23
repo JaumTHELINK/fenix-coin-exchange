@@ -24,7 +24,7 @@ const Loja = () => {
   const { data: profile } = useQuery({
     queryKey: ["profile", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.from("profiles").select("balance").eq("user_id", user!.id).single();
+      const { data } = await supabase.from("profiles").select("*").eq("user_id", user!.id).single();
       return data;
     },
     enabled: !!user,
@@ -42,7 +42,8 @@ const Loja = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
-      toast({ title: "Resgate realizado!", description: "O produto foi resgatado com sucesso." });
+      queryClient.invalidateQueries({ queryKey: ["my-orders"] });
+      toast({ title: "Resgate realizado!", description: "O código de retirada está em Meus Pedidos." });
     },
     onError: (err: any) => toast({ title: "Não foi possível resgatar", description: err.message, variant: "destructive" }),
   });

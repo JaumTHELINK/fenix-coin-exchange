@@ -16,6 +16,8 @@ Diretriz do projeto: OWASP Top 10 aplicado rigorosamente; em trade-offs, escolhe
 | Gasto duplo (race condition) | `FOR UPDATE` na linha do cliente em `redeem_store_product` e `cancel_store_order`; defesa extra que rejeita saldo negativo |
 | Manipulação de saldo pelo cliente | Triggers `protect_profile_financial_fields[_insert]` revertem alterações em `balance`, `pending_balance`, `level` e volumes; bypass apenas dentro das funções internas |
 | Adulteração de pedidos e extrato | `INSERT`/`UPDATE`/`DELETE` revogados em `orders` e `transactions` para a API; mudanças só por funções validadas |
+| Entrega à pessoa errada | Código de retirada de uso único, visível só ao cliente (`order_pickup_codes`) |
+| Abuso por operador | `operator_record_recycling` limita ao ponto vinculado, recusa crédito para si e grava `recorded_by` |
 | Reativação da própria conta | Trigger recusa mudança de `is_active` feita pelo próprio usuário ou por admin desativado |
 | Acesso a dados de terceiros | Políticas RLS escopadas por `auth.uid()` / `owns_store()` / `has_role()` |
 | Funções sensíveis expostas | `EXECUTE` revogado de `anon`/`authenticated` em `release_pending_earnings`, `release_pending_if_due`, `is_fifth_business_day`, `cleanup_old_orders`, `_compute_db_metrics`; `get_db_metrics` exige admin |

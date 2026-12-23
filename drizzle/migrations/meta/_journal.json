@@ -57,6 +57,13 @@
       "when": 1798057944813,
       "tag": "0007_apply_harden_financial_flows",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798059522086,
+      "tag": "0008_orders_notifications_operators",
+      "breakpoints": true
     }
   ]
 }

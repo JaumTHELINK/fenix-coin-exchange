@@ -57,6 +57,13 @@ export type Database = {
         }
         Relationships: []
       }
+      collection_point_operators: {
+        Row: { collection_point_id: string; created_at: string; user_id: string }
+        ComputedFields: never
+        Insert: { collection_point_id: string; created_at?: string; user_id: string }
+        Update: { collection_point_id?: string; created_at?: string; user_id?: string }
+        Relationships: []
+      }
       contact_messages: {
         Row: {
           created_at: string
@@ -194,6 +201,20 @@ export type Database = {
           updated_at?: string
           warn_value?: number
         }
+        Relationships: []
+      }
+      notifications: {
+        Row: { body: string; created_at: string; id: string; link: string | null; read_at: string | null; title: string; user_id: string }
+        ComputedFields: never
+        Insert: { body?: string; created_at?: string; id?: string; link?: string | null; read_at?: string | null; title: string; user_id: string }
+        Update: { body?: string; created_at?: string; id?: string; link?: string | null; read_at?: string | null; title?: string; user_id?: string }
+        Relationships: []
+      }
+      order_pickup_codes: {
+        Row: { code: string; customer_id: string; order_id: string | null; system_order_id: string | null; used_at: string | null }
+        ComputedFields: never
+        Insert: { code?: string; customer_id: string; order_id?: string | null; system_order_id?: string | null; used_at?: string | null }
+        Update: { code?: string; customer_id?: string; order_id?: string | null; system_order_id?: string | null; used_at?: string | null }
         Relationships: []
       }
       orders: {
@@ -352,9 +373,12 @@ export type Database = {
           id: string
           is_active: boolean
           level: string
+          member_code: string
+          monthly_goal_fc: number | null
           month_recycled_kg: number
           pending_balance: number
           phone: string | null
+          show_in_ranking: boolean
           total_recycled_kg: number
           updated_at: string
           user_id: string
@@ -369,9 +393,12 @@ export type Database = {
           id?: string
           is_active?: boolean
           level?: string
+          member_code?: string
+          monthly_goal_fc?: number | null
           month_recycled_kg?: number
           pending_balance?: number
           phone?: string | null
+          show_in_ranking?: boolean
           total_recycled_kg?: number
           updated_at?: string
           user_id: string
@@ -385,9 +412,12 @@ export type Database = {
           id?: string
           is_active?: boolean
           level?: string
+          member_code?: string
+          monthly_goal_fc?: number | null
           month_recycled_kg?: number
           pending_balance?: number
           phone?: string | null
+          show_in_ranking?: boolean
           total_recycled_kg?: number
           updated_at?: string
           user_id?: string
@@ -543,7 +573,9 @@ export type Database = {
           description: string
           id: string
           material: string | null
+          recorded_by: string | null
           type: string
+          unit: string | null
           user_id: string
           weight_kg: number | null
         }
@@ -556,7 +588,9 @@ export type Database = {
           description?: string
           id?: string
           material?: string | null
+          recorded_by?: string | null
           type: string
+          unit?: string | null
           user_id: string
           weight_kg?: number | null
         }
@@ -568,7 +602,9 @@ export type Database = {
           description?: string
           id?: string
           material?: string | null
+          recorded_by?: string | null
           type?: string
+          unit?: string | null
           user_id?: string
           weight_kg?: number | null
         }
@@ -626,6 +662,7 @@ export type Database = {
       cancel_store_order: { Args: { _order_id: string }; Returns: Json }
       cleanup_old_orders: { Args: Record<PropertyKey, never>; Returns: number }
       deliver_store_order: { Args: { _order_id: string }; Returns: Json }
+      find_recycler: { Args: { _code: string }; Returns: Json }
       get_db_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
@@ -636,9 +673,32 @@ export type Database = {
       }
       is_fifth_business_day: { Args: { _d: string }; Returns: boolean }
       is_store_available: { Args: { _store_id: string }; Returns: boolean }
+      mark_notifications_read: { Args: { _id?: string }; Returns: undefined }
+      operator_recent_records: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          material: string
+          point_name: string
+          quantity: number
+          recycler_name: string
+          unit: string
+        }[]
+      }
+      operator_record_recycling: {
+        Args: { _collection_point_id: string; _material_id: string; _quantity: number; _user_id: string }
+        Returns: Json
+      }
       owns_store: {
         Args: { _store_id: string; _user_id: string }
         Returns: boolean
+      }
+      pickup_order: { Args: { _code: string; _confirm?: boolean }; Returns: Json }
+      recycling_ranking: {
+        Args: { _month_only?: boolean }
+        Returns: { display_name: string; is_me: boolean; place: number; total_fc: number }[]
       }
       process_system_order: {
         Args: {

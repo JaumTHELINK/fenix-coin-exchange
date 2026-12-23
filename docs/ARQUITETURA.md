@@ -32,6 +32,7 @@ src/
   components/
     admin/          Painéis do administrador (uma aba por arquivo)
     ui/             shadcn/ui
+    codes/          QR e códigos de reciclador e de retirada
     DashboardLayout.tsx, AppSidebar.tsx, ProtectedRoute.tsx
   contexts/AuthContext.tsx   Sessão, perfil e papéis do usuário
   lib/validation.ts          CPF, telefone e regras de senha (testada)
@@ -54,10 +55,18 @@ docs/                        Esta documentação
 | `/loja/:id` | autenticado | Detalhe do produto e resgate (quantidade + estoque) |
 | `/pontos` | autenticado | Pontos de coleta e materiais aceitos |
 | `/extrato` | autenticado | Histórico de transações em FC |
+| `/pedidos` | autenticado | Pedidos do cliente e código de retirada |
+| `/simulador` | autenticado | Estimativa de FC por material |
+| `/conquistas` | autenticado | Nível, meta mensal, medalhas e ranking |
+| `/notificacoes` | autenticado | Avisos dos últimos 90 dias |
+| `/perfil` | autenticado | Dados, senha, código do reciclador e autorização do ranking |
+| `/operador` | operador de ponto | Registro de reciclagem e entrega por código |
 | `/minha-loja` | papel `lojista` | Produtos, estoque e pedidos da loja |
 | `/admin` | papel `admin` | Painel administrativo |
 
 Rotas protegidas usam `ProtectedRoute`; usuários sem o papel necessário são redirecionados para `/dashboard`.
+
+Cada página e cada aba do admin é carregada sob demanda (`React.lazy`). A aba do admin fica na URL (`/admin?aba=orders`).
 
 ## Painel administrativo (abas)
 

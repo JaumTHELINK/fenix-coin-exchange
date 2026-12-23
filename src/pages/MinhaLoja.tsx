@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Store as StoreIcon, Plus, Pencil, Trash2, Upload, X, Image as ImageIcon, RotateCcw, Eye, EyeOff, Save, ClipboardList, Phone, Settings, ClipboardPaste } from "lucide-react";
 
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import PickupConfirm from "@/components/codes/PickupConfirm";
 import { useToast } from "@/hooks/use-toast";
 import { matchesOrderFilters } from "@/lib/orders";
 import { formatFC } from "@/lib/format";
@@ -454,6 +455,8 @@ const MinhaLoja = () => {
         </div>
       </div>
 
+      <PickupConfirm />
+
       {/* Filtros de pedidos */}
       <section className="space-y-3">
         <h3 className="text-sm font-medium text-muted-foreground">Filtrar pedidos</h3>
@@ -631,9 +634,9 @@ const MinhaLoja = () => {
 
       {/* Products */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-semibold text-foreground">Meus produtos</h2>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setShowInactive(!showInactive)}>
               {showInactive ? <EyeOff className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}
               {showInactive ? "Ocultar inativos" : "Mostrar inativos"}

@@ -356,7 +356,7 @@ const AdminTransactions = () => {
                     {format(new Date(t.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
                   </td>
                   <td className="px-4 py-3 text-foreground">{t.profile?.full_name || t.profile?.email || "—"}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{t.description}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{t.description}{t.recorded_by && <span className="block text-xs">Registrado por {profiles.find((p) => p.user_id === t.recorded_by)?.full_name || "usuário removido"}</span>}</td>
                   <td className="px-4 py-3 text-muted-foreground capitalize">{categoryLabel(t.category)}</td>
                   <td className="px-4 py-3 text-right">
                     <span className={`inline-flex items-center gap-1 tabular-nums font-medium ${t.type === "credit" ? "text-primary" : "text-destructive"}`}>

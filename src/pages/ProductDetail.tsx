@@ -43,7 +43,7 @@ const ProductDetail = () => {
   const { data: profile } = useQuery({
     queryKey: ["profile", user?.id],
     queryFn: async () => {
-      const { data } = await supabase.from("profiles").select("balance").eq("user_id", user!.id).single();
+      const { data } = await supabase.from("profiles").select("*").eq("user_id", user!.id).single();
       return data;
     },
     enabled: !!user,
@@ -71,7 +71,8 @@ const ProductDetail = () => {
       queryClient.invalidateQueries({ queryKey: ["partner-products"] });
       const total = Number(product?.price_fc ?? 0) * variables.qty;
       setRedeemed({ quantity: variables.qty, total });
-      toast({ title: "Resgate realizado!", description: "O produto foi resgatado com sucesso." });
+      queryClient.invalidateQueries({ queryKey: ["my-orders"] });
+      toast({ title: "Resgate realizado!", description: "O código de retirada está em Meus Pedidos." });
     },
     onError: (err: any) => toast({ title: "Não foi possível resgatar", description: err.message, variant: "destructive" }),
   });
@@ -277,9 +278,8 @@ const ProductDetail = () => {
                     {redeemed.quantity}x {product.name} • {formatFC(redeemed.total)}
                   </p>
                 </div>
-                <Link to="/loja">
-                  <Button variant="outline" className="w-full">Voltar à loja</Button>
-                </Link>
+                <Button asChild className="w-full"><Link to="/pedidos">Ver código de retirada</Link></Button>
+                <Button asChild variant="outline" className="w-full"><Link to="/loja">Voltar à loja</Link></Button>
               </div>
             )}
           </div>

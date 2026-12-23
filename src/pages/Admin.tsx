@@ -1,19 +1,21 @@
-import { useState } from "react";
+import { lazy } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Navigate, Link, useLocation } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { Users, ShoppingBag, MapPin, Receipt, BarChart3, Settings, Coins, Megaphone, Mail, Store, Activity, ClipboardList } from "lucide-react";
+import PageSuspense from "@/components/PageSuspense";
 import { cn } from "@/lib/utils";
-import AdminUsers from "@/components/admin/AdminUsers";
-import AdminProducts from "@/components/admin/AdminProducts";
-import AdminStores from "@/components/admin/AdminStores";
-import AdminCollectionPoints from "@/components/admin/AdminCollectionPoints";
-import AdminTransactions from "@/components/admin/AdminTransactions";
-import AdminReports from "@/components/admin/AdminReports";
-import AdminMaterialRates from "@/components/admin/AdminMaterialRates";
-import AdminPromotions from "@/components/admin/AdminPromotions";
-import AdminContacts from "@/components/admin/AdminContacts";
-import AdminMonitoring from "@/components/admin/AdminMonitoring";
-import AdminOrders from "@/components/admin/AdminOrders";
+
+const AdminUsers = lazy(() => import("@/components/admin/AdminUsers"));
+const AdminProducts = lazy(() => import("@/components/admin/AdminProducts"));
+const AdminStores = lazy(() => import("@/components/admin/AdminStores"));
+const AdminCollectionPoints = lazy(() => import("@/components/admin/AdminCollectionPoints"));
+const AdminTransactions = lazy(() => import("@/components/admin/AdminTransactions"));
+const AdminReports = lazy(() => import("@/components/admin/AdminReports"));
+const AdminMaterialRates = lazy(() => import("@/components/admin/AdminMaterialRates"));
+const AdminPromotions = lazy(() => import("@/components/admin/AdminPromotions"));
+const AdminContacts = lazy(() => import("@/components/admin/AdminContacts"));
+const AdminMonitoring = lazy(() => import("@/components/admin/AdminMonitoring"));
+const AdminOrders = lazy(() => import("@/components/admin/AdminOrders"));
 
 const tabs = [
   { id: "users", label: "Usuários", icon: Users },
@@ -31,7 +33,9 @@ const tabs = [
 
 const Admin = () => {
   const { isAdmin, loading } = useAuth();
-  const [activeTab, setActiveTab] = useState("users");
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("aba");
+  const activeTab = tabs.some((t) => t.id === requested) ? requested : "users";
 
   if (loading) {
     return (
@@ -60,7 +64,7 @@ const Admin = () => {
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
-            onClick={() => setActiveTab(id)}
+            onClick={() => setParams({ aba: id }, { replace: true })}
             className={cn(
               "flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors",
               activeTab === id
@@ -75,6 +79,7 @@ const Admin = () => {
       </div>
 
       {/* Tab Content */}
+      <PageSuspense>
       {activeTab === "users" && <AdminUsers />}
       {activeTab === "products" && <AdminProducts />}
       {activeTab === "orders" && <AdminOrders />}
@@ -86,6 +91,7 @@ const Admin = () => {
       {activeTab === "contacts" && <AdminContacts />}
       {activeTab === "reports" && <AdminReports />}
       {activeTab === "monitoring" && <AdminMonitoring />}
+      </PageSuspense>
     </div>
   );
 };

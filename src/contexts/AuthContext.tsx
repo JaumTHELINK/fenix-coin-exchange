@@ -8,6 +8,7 @@ interface AuthContextType {
   loading: boolean;
   isAdmin: boolean;
   isLojista: boolean;
+  isOperador: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   isAdmin: false,
   isLojista: false,
+  isOperador: false,
   signOut: async () => {},
 });
 
@@ -28,6 +30,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLojista, setIsLojista] = useState(false);
+  const [isOperador, setIsOperador] = useState(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -36,6 +39,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!session?.user) {
         setIsAdmin(false);
         setIsLojista(false);
+        setIsOperador(false);
         setLoading(false);
       } else {
         // Defer role check to avoid Supabase deadlock
@@ -57,13 +61,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const checkRoles = async (userId: string) => {
-    const { data } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId);
+    const [{ data }, { data: points }] = await Promise.all([
+      supabase.from("user_roles").select("role").eq("user_id", userId),
+      supabase.from("collection_point_operators").select("collection_point_id").eq("user_id", userId).limit(1),
+    ]);
     const roles = (data ?? []).map((r) => r.role);
     setIsAdmin(roles.includes("admin"));
     setIsLojista(roles.includes("lojista"));
+    setIsOperador(!!points?.length);
     setLoading(false);
   };
 
@@ -71,10 +76,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
     setIsAdmin(false);
     setIsLojista(false);
+    setIsOperador(false);
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, isLojista, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, isAdmin, isLojista, isOperador, signOut }}>
       {children}
     </AuthContext.Provider>
   );

@@ -32,7 +32,7 @@ As variáveis do backend ficam em `.env` (geradas automaticamente): `VITE_SUPABA
 ## Rotinas automáticas
 
 - 09:00 UTC diariamente: liberação de recebíveis no 5º dia útil.
-- 03:00 UTC diariamente: limpeza de pedidos com mais de 2 anos.
+- 03:00 UTC diariamente: limpeza de pedidos com mais de 2 anos e de avisos com mais de 90 dias.
 
 ## Checklist de verificação periódica
 
@@ -45,4 +45,3 @@ As variáveis do backend ficam em `.env` (geradas automaticamente): `VITE_SUPABA
 ## Pendências conhecidas
 
 - Feriados nacionais não afetam o cálculo do 5º dia útil.
-- Bundle único de ~830 kB; code-splitting por rota melhoraria o carregamento.

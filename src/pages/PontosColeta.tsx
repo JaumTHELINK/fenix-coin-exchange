@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { MapPin, Phone, Clock, ExternalLink, Info, ChevronDown, ChevronUp, Coins, Recycle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -97,7 +98,8 @@ const PontosColeta = () => {
             </div>
             <div className="border-t border-border bg-muted/30 px-6 py-3">
               <p className="text-xs text-muted-foreground">
-                <span className="font-semibold">Obs.:</span> 🪙 1 fênix = R$ 1,00 — Dúvidas sobre o que pontua? Entre em contato conosco.
+                <span className="font-semibold">Obs.:</span> 🪙 1 fênix = R$ 1,00 — Dúvidas sobre o que pontua? Entre em contato conosco.{" "}
+                <Link to="/simulador" className="font-medium text-primary hover:underline">Simular meus ganhos</Link>
               </p>
             </div>
           </div>

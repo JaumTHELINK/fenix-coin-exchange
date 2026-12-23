@@ -3,11 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useMaterialUnits } from "@/hooks/use-material-units";
 import { formatCoins, formatFC, formatNumber } from "@/lib/format";
-import { formatRecycled, recycledTotals, unitOf, type RecycledTotals } from "@/lib/recycling";
-import { Users, ShoppingBag, MapPin, Coins, Trophy, Scale, Recycle, UserCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { csvText, downloadCsv, toCsv } from "@/lib/csv";
+import { monthKey, monthLabel } from "@/lib/dates";
+import { byCollectionPoint, monthlySeries, type ReportTx } from "@/lib/reports";
+import { TRANSACTION_CSV_HEADER, transactionCsvRow } from "@/lib/statement";
+import MonthlyChart from "./MonthlyChart";
+import { formatRecycled, recycledTotals, transactionUnit, type RecycledTotals } from "@/lib/recycling";
+import { Users, ShoppingBag, MapPin, Coins, Trophy, Scale, Recycle, UserCheck, Download } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-type Tx = { user_id: string; type: string; amount: number; category: string; material: string | null; weight_kg: number | null; created_at: string };
+type Tx = ReportTx;
 
 // Busca paginada para não ficar limitado às 1000 linhas padrão
 const fetchAll = async <T,>(build: (from: number, to: number) => any): Promise<T[]> => {
@@ -21,35 +27,31 @@ const fetchAll = async <T,>(build: (from: number, to: number) => any): Promise<T
   return out;
 };
 
-const monthKey = (d: string) => d.slice(0, 7);
-const monthLabel = (k: string) => {
-  const [y, m] = k.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleString("pt-BR", { month: "long", year: "numeric" });
-};
 
 const AdminReports = () => {
   const [period, setPeriod] = useState("all");
 
   const { data: units, isLoading: unitsLoading } = useMaterialUnits();
 
-  const { data } = useQuery({
-    queryKey: ["admin-reports-v2"],
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["admin-reports-v3"],
     queryFn: async () => {
       const [profiles, products, points, txs] = await Promise.all([
         fetchAll<any>((f, t) => supabase.from("profiles").select("user_id, full_name, balance, is_active").range(f, t)),
         supabase.from("products").select("id", { count: "exact", head: true }).eq("active", true),
-        supabase.from("collection_points").select("id", { count: "exact", head: true }).eq("active", true),
+        supabase.from("collection_points").select("id, name, active"),
         fetchAll<Tx>((f, t) =>
-          supabase.from("transactions").select("user_id, type, amount, category, material, weight_kg, created_at").range(f, t)
+          supabase.from("transactions").select("user_id, type, amount, category, description, material, weight_kg, unit, collection_point_id, recorded_by, created_at").order("created_at", { ascending: false }).order("id").range(f, t)
         ),
       ]);
-      return { profiles, productCount: products.count ?? 0, pointCount: points.count ?? 0, txs };
+      if (points.error) throw points.error;
+      return { profiles, productCount: products.count ?? 0, points: points.data ?? [], txs };
     },
   });
 
   const months = useMemo(() => {
     const s = new Set((data?.txs ?? []).map((t) => monthKey(t.created_at)));
-    s.add(new Date().toISOString().slice(0, 7));
+    s.add(monthKey(new Date()));
     return [...s].sort().reverse();
   }, [data]);
 
@@ -60,7 +62,7 @@ const AdminReports = () => {
     const recycling = txs.filter((t) => t.weight_kg && Number(t.weight_kg) > 0);
 
     const byUser = new Map<string, { txs: Tx[]; fc: number; count: number }>();
-    const byMaterial = new Map<string, number>();
+    const byMaterial = new Map<string, { name: string; unit: string; quantity: number }>();
     for (const t of recycling) {
       const u = byUser.get(t.user_id) ?? { txs: [], fc: 0, count: 0 };
       u.txs.push(t);
@@ -68,7 +70,10 @@ const AdminReports = () => {
       u.count++;
       byUser.set(t.user_id, u);
       const m = t.material || "Outros";
-      byMaterial.set(m, (byMaterial.get(m) ?? 0) + Number(t.weight_kg));
+      const unit = transactionUnit(t, materialUnits);
+      const row = byMaterial.get(`${m}|${unit}`) ?? { name: m, unit, quantity: 0 };
+      row.quantity += Number(t.weight_kg);
+      byMaterial.set(`${m}|${unit}`, row);
     }
     const ranking = [...byUser.entries()]
       .map(([id, v]) => ({ id, name: names.get(id) ?? "Usuário removido", fc: v.fc, count: v.count, totals: recycledTotals(v.txs, materialUnits) }))
@@ -76,17 +81,29 @@ const AdminReports = () => {
       .slice(0, 20);
     const totals: RecycledTotals = recycledTotals(recycling, materialUnits);
     // A porcentagem compara só materiais medidos na mesma unidade.
-    const materials = [...byMaterial.entries()]
-      .map(([name, quantity]) => {
-        const unit = unitOf(name, materialUnits);
-        return { name, quantity, unit, pct: (quantity / totals[unit]) * 100 };
-      })
+    const materials = [...byMaterial.values()]
+      .map((m) => ({ ...m, pct: (m.quantity / totals[m.unit]) * 100 }))
       .sort((a, b) => Number(b.unit === "kg") - Number(a.unit === "kg") || a.unit.localeCompare(b.unit) || b.quantity - a.quantity);
     const credits = txs.filter((t) => t.type === "credit").reduce((s, t) => s + Number(t.amount), 0);
     const debits = txs.filter((t) => t.type === "debit").reduce((s, t) => s + Number(t.amount), 0);
     const redemptions = txs.filter((t) => t.type === "debit" && t.category === "resgate").length;
-    return { ranking, totals, materials, credits, debits, redemptions, recyclers: byUser.size, txCount: txs.length };
+    return { txs, points: byCollectionPoint(txs, materialUnits), ranking, totals, materials, credits, debits, redemptions, recyclers: byUser.size, txCount: txs.length };
   }, [data, period, units]);
+
+  const monthly = useMemo(() => monthlySeries(data?.txs ?? []), [data]);
+  const pointNames = new Map((data?.points ?? []).map((p) => [p.id, p.active ? p.name : `${p.name} (inativo)`]));
+  const pointName = (id: string | null) => (id ? pointNames.get(id) ?? "Ponto removido" : "Sem ponto informado");
+
+  const exportCsv = () => {
+    const names = new Map((data?.profiles ?? []).map((p: any) => [p.user_id, p.full_name || "Sem nome"]));
+    const rows = view.txs.map((t) => [
+      ...transactionCsvRow(t, units ?? new Map()),
+      csvText(names.get(t.user_id) ?? "Usuário removido"),
+      csvText(t.collection_point_id ? pointName(t.collection_point_id) : ""),
+      csvText(t.recorded_by ? names.get(t.recorded_by) ?? "Usuário removido" : ""),
+    ]);
+    downloadCsv(toCsv([...TRANSACTION_CSV_HEADER, "Usuário", "Ponto de coleta", "Registrado por"], rows), `relatorio-${period === "all" ? "completo" : period}`);
+  };
 
   const totalBalance = (data?.profiles ?? []).reduce((s: number, p: any) => s + Number(p.balance), 0);
   const activeUsers = (data?.profiles ?? []).filter((p: any) => p.is_active).length;
@@ -94,7 +111,7 @@ const AdminReports = () => {
   const cards = [
     { label: "Usuários Cadastrados", value: data?.profiles.length ?? 0, sub: `${activeUsers} ativos`, icon: Users },
     { label: "Produtos Ativos", value: data?.productCount ?? 0, icon: ShoppingBag },
-    { label: "Pontos de Coleta", value: data?.pointCount ?? 0, icon: MapPin },
+    { label: "Pontos de Coleta", value: (data?.points ?? []).filter((p) => p.active).length, icon: MapPin },
     { label: "Saldo em Circulação", value: formatFC(totalBalance), sub: "todos os usuários", icon: Coins },
   ];
   const periodCards = [
@@ -103,6 +120,16 @@ const AdminReports = () => {
     { label: "FC Creditado / Debitado", value: `+${formatCoins(view.credits)} / -${formatCoins(view.debits)}`, icon: Coins },
     { label: "Resgates", value: view.redemptions, sub: `${view.txCount} transações`, icon: ShoppingBag },
   ];
+
+  if (isLoading) return <p className="py-12 text-center text-sm text-muted-foreground">Carregando relatórios...</p>;
+  if (isError) {
+    return (
+      <div className="space-y-3 py-12 text-center">
+        <p className="text-sm text-destructive">Não foi possível carregar os relatórios.</p>
+        <Button variant="outline" onClick={() => refetch()}>Tentar novamente</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -119,8 +146,11 @@ const AdminReports = () => {
         ))}
       </div>
 
+      <MonthlyChart data={monthly} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-foreground">Período</h2>
+        <div className="flex flex-wrap items-center gap-2">
         <Select value={period} onValueChange={setPeriod}>
           <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -130,6 +160,10 @@ const AdminReports = () => {
             ))}
           </SelectContent>
         </Select>
+        <Button variant="outline" onClick={exportCsv} disabled={view.txs.length === 0 || unitsLoading} title="Baixar as transações do período em planilha (CSV)">
+          <Download className="mr-2 h-4 w-4" /> Exportar
+        </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -143,6 +177,40 @@ const AdminReports = () => {
             {c.sub && <p className="text-xs text-muted-foreground">{c.sub}</p>}
           </div>
         ))}
+      </div>
+
+      <div className="rounded-xl bg-card p-6 shadow-card">
+        <h3 className="mb-4 flex items-center gap-2 font-semibold text-foreground">
+          <MapPin className="h-5 w-5 text-primary" /> Por ponto de coleta
+        </h3>
+        {view.points.length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted-foreground">Nenhuma reciclagem registrada neste período.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-muted-foreground">
+                  <th className="py-2 pr-2">Ponto</th>
+                  <th className="py-2 pr-2 text-right">Recebido</th>
+                  <th className="py-2 pr-2 text-right">FC creditados</th>
+                  <th className="py-2 pr-2 text-right">Entregas</th>
+                  <th className="py-2 text-right">Recicladores</th>
+                </tr>
+              </thead>
+              <tbody>
+                {view.points.map((p) => (
+                  <tr key={p.id ?? "none"} className="border-b border-border/50 last:border-0">
+                    <td className="py-2 pr-2 text-foreground">{pointName(p.id)}</td>
+                    <td className="py-2 pr-2 text-right tabular-nums text-foreground">{formatRecycled(p.totals).join(" + ")}</td>
+                    <td className="py-2 pr-2 text-right tabular-nums text-primary">{formatCoins(p.fc)}</td>
+                    <td className="py-2 pr-2 text-right tabular-nums text-muted-foreground">{p.deliveries}</td>
+                    <td className="py-2 text-right tabular-nums text-muted-foreground">{p.recyclers}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -191,7 +259,7 @@ const AdminReports = () => {
           ) : (
             <div className="space-y-3">
               {view.materials.map((m) => (
-                <div key={m.name}>
+                <div key={`${m.name}|${m.unit}`}>
                   <div className="mb-1 flex justify-between text-sm">
                     <span className="capitalize text-foreground">{m.name}</span>
                     <span className="tabular-nums text-muted-foreground">{formatNumber(m.quantity)} {m.unit} · {formatNumber(m.pct, 0)}%</span>

@@ -4,6 +4,7 @@ import { Archive, Check, ClipboardList, Loader2, Phone, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatFC } from "@/lib/format";
 import { useAuth } from "@/contexts/AuthContext";
+import PickupConfirm from "@/components/codes/PickupConfirm";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,6 +71,7 @@ const AdminOrders = () => {
   if (isError) return <div className="space-y-3"><p className="text-destructive">Não foi possível carregar os pedidos.</p><Button variant="outline" onClick={() => refetch()}>Tentar novamente</Button></div>;
   return <div className="space-y-6">
     <h2 className="text-lg font-semibold text-foreground">Pedidos dos produtos do sistema</h2>
+    <PickupConfirm />
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="space-y-1 text-sm">Data<Input type="date" value={filters.date} onChange={e => setFilters(f => ({ ...f, date: e.target.value }))} /></label>
       <label className="space-y-1 text-sm">Cliente<Input placeholder="Nome do cliente" value={filters.client} onChange={e => setFilters(f => ({ ...f, client: e.target.value }))} /></label>

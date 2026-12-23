@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, RotateCcw, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Trash2, RotateCcw, Eye, EyeOff, Users } from "lucide-react";
+import PointOperators from "./PointOperators";
 import { useToast } from "@/hooks/use-toast";
 
 interface PointForm {
@@ -26,6 +27,7 @@ const AdminCollectionPoints = () => {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<PointForm>(emptyForm);
   const [showInactive, setShowInactive] = useState(false);
+  const [operatorsOf, setOperatorsOf] = useState<{ id: string; name: string } | null>(null);
 
   const { data: allPoints = [] } = useQuery({
     queryKey: ["admin-points-all"],
@@ -185,6 +187,7 @@ const AdminCollectionPoints = () => {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex justify-center gap-1">
+                        <Button size="sm" variant="ghost" title="Operadores" aria-label={`Operadores de ${p.name}`} onClick={() => setOperatorsOf(p)}><Users className="h-3 w-3" /></Button>
                         <Button size="sm" variant="ghost" onClick={() => startEdit(p)}><Pencil className="h-3 w-3" /></Button>
                         {p.active ? (
                           <Button size="sm" variant="ghost" onClick={() => {
@@ -207,6 +210,8 @@ const AdminCollectionPoints = () => {
           </table>
         </div>
       </div>
+
+      <PointOperators point={operatorsOf} onClose={() => setOperatorsOf(null)} />
     </div>
   );
 };
