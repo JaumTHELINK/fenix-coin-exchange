@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 
 const PontosColeta = () => {
@@ -82,11 +83,11 @@ const PontosColeta = () => {
                         )}
                       </td>
                       <td className="px-6 py-3 text-center tabular-nums text-muted-foreground">
-                        {Number(rate.quantity_per_fenix)} {rate.unit}
+                        {formatNumber(rate.quantity_per_fenix)} {rate.unit}
                       </td>
                       <td className="px-6 py-3 text-center">
                         <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary tabular-nums">
-                          🪙 {Number(rate.fenix_per_unit)} fênix
+                          🪙 {formatNumber(rate.fenix_per_unit)} fênix
                         </span>
                       </td>
                     </tr>

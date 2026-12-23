@@ -10,14 +10,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { format, isAfter, isBefore, startOfDay, endOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { formatFC } from "@/lib/format";
+import { normalizeCategory, statementCsv, TRANSACTION_CATEGORIES } from "@/lib/statement";
+import { useMaterialUnits } from "@/hooks/use-material-units";
 
 const Extrato = () => {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [tipo, setTipo] = useState("Todos");
-  const [categoria, setCategoria] = useState("Todas");
+  const [categoria, setCategoria] = useState("todas");
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
+
+  const { data: units, isLoading: unitsLoading } = useMaterialUnits();
 
   const { data: transactions = [] } = useQuery({
     queryKey: ["transactions", user?.id],
@@ -36,7 +41,7 @@ const Extrato = () => {
     return transactions.filter((t) => {
       const matchSearch = t.description.toLowerCase().includes(search.toLowerCase());
       const matchType = tipo === "Todos" || (tipo === "Recebido" && t.type === "credit") || (tipo === "Gasto" && t.type === "debit");
-      const matchCat = categoria === "Todas" || t.category === categoria.toLowerCase();
+      const matchCat = categoria === "todas" || normalizeCategory(t.category) === categoria;
       const txDate = new Date(t.created_at);
       const matchFrom = !dateFrom || !isBefore(txDate, startOfDay(dateFrom));
       const matchTo = !dateTo || !isAfter(txDate, endOfDay(dateTo));
@@ -49,6 +54,18 @@ const Extrato = () => {
   const currentBalance = totalReceived - totalSpent;
 
   const hasDateFilter = dateFrom || dateTo;
+
+  const exportCsv = () => {
+    const blob = new Blob([statementCsv(filtered, units ?? new Map())], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `extrato-fenix-coins-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   return (
     <div className="space-y-6">
@@ -64,7 +81,7 @@ const Extrato = () => {
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Total Recebido</p>
-            <p className="text-xl font-bold text-primary tabular-nums">+{totalReceived} FC</p>
+            <p className="text-xl font-bold text-primary tabular-nums">+{formatFC(totalReceived)}</p>
           </div>
         </div>
         <div className="flex items-center gap-4 rounded-xl bg-card p-5 shadow-card">
@@ -73,7 +90,7 @@ const Extrato = () => {
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Total Gasto</p>
-            <p className="text-xl font-bold text-destructive tabular-nums">-{totalSpent} FC</p>
+            <p className="text-xl font-bold text-destructive tabular-nums">-{formatFC(totalSpent)}</p>
           </div>
         </div>
         <div className="flex items-center gap-4 rounded-xl bg-card p-5 shadow-card">
@@ -82,7 +99,7 @@ const Extrato = () => {
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Saldo Atual</p>
-            <p className="text-xl font-bold text-foreground tabular-nums">{currentBalance} FC</p>
+            <p className="text-xl font-bold text-foreground tabular-nums">{formatFC(currentBalance)}</p>
           </div>
         </div>
       </div>
@@ -108,11 +125,8 @@ const Extrato = () => {
           <div>
             <label className="mb-1 block text-sm font-medium text-foreground">Categoria</label>
             <select className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-              <option>Todas</option>
-              <option>Reciclagem</option>
-              <option>Troca</option>
-              <option>Bônus</option>
-              <option>Resgate</option>
+              <option value="todas">Todas</option>
+              {TRANSACTION_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
           </div>
           <div className="flex flex-col gap-1">
@@ -156,9 +170,9 @@ const Extrato = () => {
             <h2 className="font-semibold text-foreground">Histórico de Transações</h2>
             <p className="text-xs text-muted-foreground">{filtered.length} transação(ões) encontrada(s)</p>
           </div>
-          <button className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent">
-            <Download className="h-4 w-4" /> Exportar
-          </button>
+          <Button variant="outline" onClick={exportCsv} disabled={filtered.length === 0 || unitsLoading} title="Baixar as transações filtradas em planilha (CSV)">
+            <Download className="mr-2 h-4 w-4" /> Exportar
+          </Button>
         </div>
 
         {filtered.length === 0 ? (
@@ -174,7 +188,7 @@ const Extrato = () => {
             {filtered.map((t) => (
               <div key={t.id} className="flex items-center justify-between rounded-lg border border-border p-4">
                 <div className="flex items-center gap-3">
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-full ${t.type === "credit" ? "bg-accent" : "bg-destructive/10"}`}>
+                  <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${t.type === "credit" ? "bg-accent" : "bg-destructive/10"}`}>
                     {t.type === "credit" ? <ArrowUpCircle className="h-4 w-4 text-primary" /> : <ArrowDownCircle className="h-4 w-4 text-destructive" />}
                   </div>
                   <div>
@@ -184,8 +198,8 @@ const Extrato = () => {
                     </p>
                   </div>
                 </div>
-                <span className={`text-sm font-bold tabular-nums ${t.type === "credit" ? "text-primary" : "text-destructive"}`}>
-                  {t.type === "credit" ? "+" : "-"}{Number(t.amount)} FC
+                <span className={`shrink-0 whitespace-nowrap pl-3 text-sm font-bold tabular-nums ${t.type === "credit" ? "text-primary" : "text-destructive"}`}>
+                  {t.type === "credit" ? "+" : "-"}{formatFC(t.amount)}
                 </span>
               </div>
             ))}

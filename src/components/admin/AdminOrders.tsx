@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Check, ClipboardList, Loader2, Phone, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { formatFC } from "@/lib/format";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,7 @@ const AdminOrders = () => {
           <td className="px-4 py-3"><span className="block font-medium">{order.customer_name || "—"}</span>{order.customer_phone && <a className="inline-flex items-center gap-1 text-xs text-muted-foreground" href={`tel:${order.customer_phone.replace(/\D/g, "")}`}><Phone className="h-3 w-3" />{order.customer_phone}</a>}</td>
           <td className="px-4 py-3">{order.product_name}</td>
           <td className="px-4 py-3 tabular-nums">{order.quantity}</td>
-          <td className="px-4 py-3 font-medium tabular-nums whitespace-nowrap">{Number(order.total_fc).toLocaleString("pt-BR")} FC</td>
+          <td className="px-4 py-3 font-medium tabular-nums whitespace-nowrap">{formatFC(order.total_fc)}</td>
           <td className="px-4 py-3">{order.status === "pendente" ? <div className="flex gap-2">
             <Button size="sm" onClick={() => setAction({ order, status: "entregue" })} disabled={processOrder.isPending}><Check className="mr-1 h-4 w-4" />Aprovar</Button>
             <Button size="sm" variant="outline" onClick={() => setAction({ order, status: "cancelado" })} disabled={processOrder.isPending}><X className="mr-1 h-4 w-4" />Cancelar</Button>

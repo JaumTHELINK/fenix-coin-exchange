@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAvailableStores } from "@/hooks/use-available-stores";
 import { productAvailable } from "@/lib/catalog";
+import { formatFC } from "@/lib/format";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -118,6 +120,28 @@ const ProductDetail = () => {
 
   const isPartnerProduct = !!product.store_id && store?.owner_id !== user?.id;
   const redeemable = isPartnerProduct || !product.store_id;
+  const sellerName = product.store_id ? store?.name ?? "Loja parceira" : "Ecoteiner";
+  const sellerContact = product.store_id ? (
+    <>
+      <p><span className="font-medium text-foreground">Vendido por:</span> {sellerName}</p>
+      {store?.address && <p><span className="font-medium text-foreground">Endereço:</span> {store.address}</p>}
+      {store?.phone && (
+        <p>
+          <span className="font-medium text-foreground">Telefone:</span>{" "}
+          <a href={`tel:${store.phone.replace(/\D/g, "")}`} className="text-primary hover:underline">{store.phone}</a>
+        </p>
+      )}
+    </>
+  ) : (
+    <>
+      <p><span className="font-medium text-foreground">Vendido por:</span> Ecoteiner</p>
+      <p>
+        <Link to="/pontos" className="text-primary hover:underline">Ver pontos de coleta</Link>
+        {" · "}
+        <Link to="/sobre#contato" className="text-primary hover:underline">Enviar mensagem</Link>
+      </p>
+    </>
+  );
 
   return (
     <div className="space-y-6">
@@ -157,18 +181,47 @@ const ProductDetail = () => {
         <div className="space-y-4">
           <div className="rounded-xl bg-card p-6 shadow-card">
             <h1 className="text-xl font-bold text-foreground">{product.name}</h1>
-            <p className="mt-1 text-sm text-primary">Mais informações</p>
+            <Dialog>
+              <DialogTrigger className="mt-1 text-sm text-primary hover:underline">Mais informações</DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{product.name}</DialogTitle>
+                  <DialogDescription>Quem oferece este produto e como entrar em contato.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-2 text-sm text-muted-foreground">
+                  {sellerContact}
+                  <p>
+                    <span className="font-medium text-foreground">Disponibilidade:</span>{" "}
+                    {stock === null ? "Disponível" : outOfStock ? "Esgotado" : `${stock} unidade(s) em estoque`}
+                  </p>
+                </div>
+              </DialogContent>
+            </Dialog>
 
             <div className="mt-4">
               <p className="text-3xl font-bold text-primary tabular-nums">
-                FC {Number(product.price_fc).toFixed(2).replace(".", ",")}
+                {formatFC(product.price_fc)}
               </p>
             </div>
 
 
-            <p className="mt-3 text-xs text-muted-foreground underline cursor-pointer">
-              Políticas de garantia e troca de produtos
-            </p>
+            <Dialog>
+              <DialogTrigger className="mt-3 text-left text-xs text-muted-foreground underline hover:text-foreground">
+                Políticas de garantia e troca de produtos
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Garantia e troca</DialogTitle>
+                  <DialogDescription>Como funciona o resgate de {product.name}.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-3 text-sm text-muted-foreground">
+                  <p>Depois de confirmado, o resgate não pode ser desfeito por você no aplicativo.</p>
+                  <p>Se o pedido for cancelado antes da entrega, os Fênix Coins voltam para o seu saldo.</p>
+                  <p>Para garantia ou troca de um produto já entregue, fale com quem o oferece:</p>
+                  <div className="space-y-1 rounded-lg bg-muted p-3">{sellerContact}</div>
+                </div>
+              </DialogContent>
+            </Dialog>
 
             {redeemable && !redeemed && (
               <div className="mt-4 space-y-4">
@@ -205,7 +258,7 @@ const ProductDetail = () => {
                 <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm">
                   <span className="text-muted-foreground">Total</span>
                   <span className="font-bold tabular-nums text-foreground">
-                    FC {totalPrice.toFixed(2).replace(".", ",")}
+                    {formatFC(totalPrice)}
                   </span>
                 </div>
 
@@ -221,7 +274,7 @@ const ProductDetail = () => {
                 <div>
                   <p className="text-base font-semibold text-foreground">Resgate concluído!</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {redeemed.quantity}x {product.name} • FC {redeemed.total.toFixed(2).replace(".", ",")}
+                    {redeemed.quantity}x {product.name} • {formatFC(redeemed.total)}
                   </p>
                 </div>
                 <Link to="/loja">
@@ -234,7 +287,7 @@ const ProductDetail = () => {
           <div className="rounded-xl bg-accent p-4">
             <p className="text-sm text-accent-foreground">
               <span className="font-medium">Seu saldo:</span>{" "}
-              <span className="tabular-nums font-bold">{Number(profile?.balance ?? 0)} FC</span>
+              <span className="tabular-nums font-bold">{formatFC(balance)}</span>
             </p>
           </div>
         </div>
@@ -246,7 +299,7 @@ const ProductDetail = () => {
             <AlertDialogTitle>Confirmar resgate</AlertDialogTitle>
             <AlertDialogDescription>
               Você está resgatando <span className="font-semibold text-foreground">{quantity}x {product.name}</span> por{" "}
-              <span className="font-semibold text-foreground">FC {totalPrice.toFixed(2).replace(".", ",")}</span>. Esta ação não pode ser desfeita.
+              <span className="font-semibold text-foreground">{formatFC(totalPrice)}</span>. Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

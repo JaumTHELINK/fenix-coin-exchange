@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { formatFC, formatNumber } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, Pencil, UserCheck, UserX, Shield, ShieldOff, Store } from "lucide-react";
@@ -186,8 +187,8 @@ const AdminUsers = () => {
                   <tr key={profile.id} className={`border-b border-border last:border-0 hover:bg-muted/30 ${!isActive ? "opacity-60" : ""}`}>
                     <td className="px-4 py-3 font-medium text-foreground">{profile.full_name || "—"}</td>
                     <td className="px-4 py-3 text-muted-foreground">{profile.cpf || "—"}</td>
-                    <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">{Number(profile.balance)} FC</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{Number(profile.total_recycled_kg)} kg</td>
+                    <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">{formatFC(profile.balance)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{formatNumber(profile.total_recycled_kg)} kg</td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex flex-wrap justify-center gap-1">
                         <Badge variant={isActive ? "default" : "destructive"} className="text-xs">

@@ -1,6 +1,6 @@
 import { BrandLogo } from "@/components/BrandLogo";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { Mail, Phone, MapPin, Send, ArrowLeft, Leaf, Users, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,13 @@ import { useToast } from "@/hooks/use-toast";
 
 const Sobre = () => {
   const { toast } = useToast();
+  const { hash } = useLocation();
+
+  // Links internos como /sobre#contato não rolam a página sozinhos.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);

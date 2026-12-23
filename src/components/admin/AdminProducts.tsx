@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { formatFC } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -360,7 +361,7 @@ const AdminProducts = () => {
                   </td>
                   <td className="px-4 py-3 font-medium text-foreground">{p.name}</td>
                   <td className="px-4 py-3 text-muted-foreground">{p.category}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-foreground">{Number(p.price_fc)} FC</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatFC(p.price_fc)}</td>
                   <td className="px-4 py-3 text-center">
                     <Badge variant={p.active ? "default" : "destructive"} className="text-xs">
                       {p.active ? "Ativo" : "Inativo"}
@@ -438,7 +439,7 @@ const AdminProducts = () => {
                       <td className="px-4 py-3 font-medium text-foreground">{p.name}</td>
                       <td className="px-4 py-3 text-muted-foreground">{storeName(p.store_id)}</td>
                       <td className="px-4 py-3 text-muted-foreground">{p.category}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground">{Number(p.price_fc)} FC</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatFC(p.price_fc)}</td>
                       <td className="px-4 py-3 text-center">
                         <Badge variant={p.active ? "default" : "destructive"} className="text-xs">
                           {p.active ? "Ativo" : "Inativo"}

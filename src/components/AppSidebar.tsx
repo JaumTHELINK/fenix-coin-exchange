@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, ShoppingBag, MapPin, Receipt, LogOut, Shield, Menu, X, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatCoins } from "@/lib/format";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -91,7 +92,7 @@ const AppSidebar = () => {
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-foreground">{displayName}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">{Number(balance)} Fenix Coins</p>
+            <p className="text-xs text-muted-foreground tabular-nums">{formatCoins(balance)} Fênix Coins</p>
           </div>
         </div>
         <button

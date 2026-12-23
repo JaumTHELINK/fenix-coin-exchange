@@ -3,6 +3,11 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAvailableStores } from "@/hooks/use-available-stores";
+import { useMaterialUnits } from "@/hooks/use-material-units";
+import { productAvailable } from "@/lib/catalog";
+import { formatCoins, formatFC } from "@/lib/format";
+import { formatRecycled, recycledTotals } from "@/lib/recycling";
 
 const getLevel = (totalKg: number) => {
   if (totalKg >= 500) return "Mestre Eco";
@@ -15,6 +20,8 @@ const getLevel = (totalKg: number) => {
 
 const Dashboard = () => {
   const { user } = useAuth();
+  const { data: availableStores = [] } = useAvailableStores();
+  const { data: units, isLoading: unitsLoading } = useMaterialUnits();
 
   const { data: profile } = useQuery({
     queryKey: ["profile", user?.id],
@@ -48,7 +55,8 @@ const Dashboard = () => {
         .from("products")
         .select("*")
         .eq("featured", true)
-        .limit(3);
+        .eq("active", true)
+        .order("created_at", { ascending: false });
       return data ?? [];
     },
     enabled: !!user,
@@ -71,27 +79,32 @@ const Dashboard = () => {
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "Usuário";
   const balance = Number(profile?.balance ?? 0);
 
-  const totalKg = transactions
-    .filter(t => t.weight_kg)
-    .reduce((sum, t) => sum + Number(t.weight_kg), 0);
+  const featuredProducts = (products ?? []).filter((p) => productAvailable(p, availableStores)).slice(0, 3);
+
+  const materialUnits = units ?? new Map<string, string>();
+  const totals = recycledTotals(transactions, materialUnits);
+  const [totalMain, ...totalOthers] = formatRecycled(totals);
 
   const now = new Date();
-  const monthKg = transactions
-    .filter(t => {
-      if (!t.weight_kg) return false;
+  const [monthMain, ...monthOthers] = formatRecycled(recycledTotals(
+    transactions.filter(t => {
       const d = new Date(t.created_at);
       return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    })
-    .reduce((sum, t) => sum + Number(t.weight_kg), 0);
+    }),
+    materialUnits,
+  ));
+  const monthName = now.toLocaleString("pt-BR", { month: "long", year: "numeric" });
+  const withOthers = (others: string[], text: string) =>
+    [others.length ? `+ ${others.join(" + ")}` : "", text].filter(Boolean).join(" · ");
 
   const totalTransactions = transactions.length;
-  const level = getLevel(totalKg);
+  const level = getLevel(totals.kg ?? 0);
 
   const statsCards = [
-    { label: "Saldo Atual", value: `${balance}`, subtitle: "Fênix Coins", icon: Coins, highlight: true },
-    { label: "Total Reciclado", value: `${totalKg.toFixed(1)} kg`, subtitle: `${totalTransactions} transações`, icon: Scale },
-    { label: "Este Mês", value: `${monthKg.toFixed(1)} kg`, subtitle: new Date().toLocaleString("pt-BR", { month: "long", year: "numeric" }), icon: TrendingUp },
-    { label: "Nível", value: level, subtitle: "Continue reciclando!", icon: Award },
+    { label: "Saldo Atual", value: formatCoins(balance), subtitle: "Fênix Coins", icon: Coins, highlight: true },
+    { label: "Total Reciclado", value: unitsLoading ? "…" : totalMain, subtitle: withOthers(totalOthers, `${totalTransactions} transações`), icon: Scale },
+    { label: "Este Mês", value: unitsLoading ? "…" : monthMain, subtitle: withOthers(monthOthers, monthName), icon: TrendingUp },
+    { label: "Nível", value: unitsLoading ? "…" : level, subtitle: "Continue reciclando!", icon: Award },
   ];
 
   return (
@@ -169,18 +182,25 @@ const Dashboard = () => {
             </Link>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            {(products ?? []).map((product) => (
-              <div key={product.id} className="rounded-lg border border-border bg-background p-4 transition-shadow hover:shadow-card">
-                <div className="mb-3 flex h-28 items-center justify-center rounded-md bg-muted">
-                  <ShoppingBag className="h-8 w-8 text-muted-foreground" />
+            {featuredProducts.map((product) => (
+              <Link key={product.id} to={`/loja/${product.id}`} className="rounded-lg border border-border bg-background p-4 transition-shadow hover:shadow-card">
+                <div className="mb-3 flex h-28 items-center justify-center overflow-hidden rounded-md bg-muted">
+                  {product.image_url ? (
+                    <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover" />
+                  ) : (
+                    <ShoppingBag className="h-8 w-8 text-muted-foreground" />
+                  )}
                 </div>
                 <p className="text-sm font-medium text-foreground">{product.name}</p>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-sm font-bold text-primary tabular-nums">{Number(product.price_fc)} FC</span>
-                  <span className="text-xs text-muted-foreground">Informativo</span>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-primary tabular-nums">{formatFC(product.price_fc)}</span>
+                  {product.stock !== null && product.stock <= 0 && <span className="text-xs text-destructive">Esgotado</span>}
                 </div>
-              </div>
+              </Link>
             ))}
+            {products && featuredProducts.length === 0 && (
+              <p className="text-sm text-muted-foreground sm:col-span-3">Nenhum produto em destaque no momento.</p>
+            )}
           </div>
         </div>
 

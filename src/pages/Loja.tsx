@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAvailableStores } from "@/hooks/use-available-stores";
 import { productAvailable } from "@/lib/catalog";
+import { formatCoins, formatFC } from "@/lib/format";
 
 
 const Loja = () => {
@@ -56,7 +57,7 @@ const Loja = () => {
       toast({ title: "Saldo insuficiente", description: "Você não tem Fênix Coins suficientes para este resgate.", variant: "destructive" });
       return;
     }
-    if (!confirm(`Resgatar "${product.name}" por ${Number(product.price_fc)} FC?`)) return;
+    if (!confirm(`Resgatar "${product.name}" por ${formatFC(product.price_fc)}?`)) return;
     redeem.mutate(product);
   };
 
@@ -127,15 +128,15 @@ const Loja = () => {
 
       <div className="rounded-xl bg-gradient-to-r from-primary to-primary/80 px-6 py-4 text-primary-foreground">
         <p className="text-sm font-medium text-primary-foreground/80">Seu saldo atual</p>
-        <p className="text-2xl font-bold tabular-nums">{Number(profile?.balance ?? 0)} Fênix Coins</p>
+        <p className="text-2xl font-bold tabular-nums">{formatCoins(balance)} Fênix Coins</p>
       </div>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
+      <div className="flex flex-col gap-4">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input placeholder="Buscar produtos..." className="pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -287,8 +288,8 @@ const ProductCard = ({
           {outOfStock ? "Esgotado" : `${stock} em estoque`}
         </p>
       )}
-      <div className="mt-3 flex items-center justify-between">
-        <span className="text-sm font-bold text-primary tabular-nums">{Number(product.price_fc)} FC</span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-bold text-primary tabular-nums">{formatFC(product.price_fc)}</span>
         {onRedeem ? (
           <Button size="sm" onClick={onRedeem} disabled={redeeming || outOfStock}>
             {redeeming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : outOfStock ? "Esgotado" : "Resgatar"}

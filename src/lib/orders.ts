@@ -8,7 +8,7 @@ export function orderGroup(order: Pick<SystemOrder, "status" | "updated_at">, no
   return now - new Date(order.updated_at).getTime() > 24 * 60 * 60 * 1000 ? "archived" : "received";
 }
 
-export function matchesOrderFilters(order: SystemOrder, filters: { date: string; client: string; product: string; status: string }) {
+export function matchesOrderFilters(order: Pick<SystemOrder, "created_at" | "customer_name" | "product_name" | "status">, filters: { date: string; client: string; product: string; status: string }) {
   const date = new Date(order.created_at);
   const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   return (!filters.date || localDate === filters.date)

@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useMaterialUnits } from "@/hooks/use-material-units";
+import { formatCoins, formatFC, formatNumber } from "@/lib/format";
+import { formatRecycled, recycledTotals, unitOf, type RecycledTotals } from "@/lib/recycling";
 import { Users, ShoppingBag, MapPin, Coins, Trophy, Scale, Recycle, UserCheck } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -23,10 +26,11 @@ const monthLabel = (k: string) => {
   const [y, m] = k.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleString("pt-BR", { month: "long", year: "numeric" });
 };
-const fmt = (n: number, d = 1) => n.toLocaleString("pt-BR", { maximumFractionDigits: d });
 
 const AdminReports = () => {
   const [period, setPeriod] = useState("all");
+
+  const { data: units, isLoading: unitsLoading } = useMaterialUnits();
 
   const { data } = useQuery({
     queryKey: ["admin-reports-v2"],
@@ -50,15 +54,16 @@ const AdminReports = () => {
   }, [data]);
 
   const view = useMemo(() => {
+    const materialUnits = units ?? new Map<string, string>();
     const txs = (data?.txs ?? []).filter((t) => period === "all" || monthKey(t.created_at) === period);
     const names = new Map((data?.profiles ?? []).map((p: any) => [p.user_id, p.full_name || "Sem nome"]));
     const recycling = txs.filter((t) => t.weight_kg && Number(t.weight_kg) > 0);
 
-    const byUser = new Map<string, { kg: number; fc: number; count: number }>();
+    const byUser = new Map<string, { txs: Tx[]; fc: number; count: number }>();
     const byMaterial = new Map<string, number>();
     for (const t of recycling) {
-      const u = byUser.get(t.user_id) ?? { kg: 0, fc: 0, count: 0 };
-      u.kg += Number(t.weight_kg);
+      const u = byUser.get(t.user_id) ?? { txs: [], fc: 0, count: 0 };
+      u.txs.push(t);
       if (t.type === "credit") u.fc += Number(t.amount);
       u.count++;
       byUser.set(t.user_id, u);
@@ -66,16 +71,22 @@ const AdminReports = () => {
       byMaterial.set(m, (byMaterial.get(m) ?? 0) + Number(t.weight_kg));
     }
     const ranking = [...byUser.entries()]
-      .map(([id, v]) => ({ id, name: names.get(id) ?? "Usuário removido", ...v }))
-      .sort((a, b) => b.kg - a.kg)
+      .map(([id, v]) => ({ id, name: names.get(id) ?? "Usuário removido", fc: v.fc, count: v.count, totals: recycledTotals(v.txs, materialUnits) }))
+      .sort((a, b) => (b.totals.kg ?? 0) - (a.totals.kg ?? 0) || b.fc - a.fc)
       .slice(0, 20);
-    const totalKg = recycling.reduce((s, t) => s + Number(t.weight_kg), 0);
-    const materials = [...byMaterial.entries()].sort((a, b) => b[1] - a[1]);
+    const totals: RecycledTotals = recycledTotals(recycling, materialUnits);
+    // A porcentagem compara só materiais medidos na mesma unidade.
+    const materials = [...byMaterial.entries()]
+      .map(([name, quantity]) => {
+        const unit = unitOf(name, materialUnits);
+        return { name, quantity, unit, pct: (quantity / totals[unit]) * 100 };
+      })
+      .sort((a, b) => Number(b.unit === "kg") - Number(a.unit === "kg") || a.unit.localeCompare(b.unit) || b.quantity - a.quantity);
     const credits = txs.filter((t) => t.type === "credit").reduce((s, t) => s + Number(t.amount), 0);
     const debits = txs.filter((t) => t.type === "debit").reduce((s, t) => s + Number(t.amount), 0);
     const redemptions = txs.filter((t) => t.type === "debit" && t.category === "resgate").length;
-    return { ranking, totalKg, materials, credits, debits, redemptions, recyclers: byUser.size, txCount: txs.length };
-  }, [data, period]);
+    return { ranking, totals, materials, credits, debits, redemptions, recyclers: byUser.size, txCount: txs.length };
+  }, [data, period, units]);
 
   const totalBalance = (data?.profiles ?? []).reduce((s: number, p: any) => s + Number(p.balance), 0);
   const activeUsers = (data?.profiles ?? []).filter((p: any) => p.is_active).length;
@@ -84,12 +95,12 @@ const AdminReports = () => {
     { label: "Usuários Cadastrados", value: data?.profiles.length ?? 0, sub: `${activeUsers} ativos`, icon: Users },
     { label: "Produtos Ativos", value: data?.productCount ?? 0, icon: ShoppingBag },
     { label: "Pontos de Coleta", value: data?.pointCount ?? 0, icon: MapPin },
-    { label: "Saldo em Circulação", value: `${fmt(totalBalance, 2)} FC`, sub: "todos os usuários", icon: Coins },
+    { label: "Saldo em Circulação", value: formatFC(totalBalance), sub: "todos os usuários", icon: Coins },
   ];
   const periodCards = [
-    { label: "Reciclado", value: `${fmt(view.totalKg)} kg`, icon: Scale },
+    { label: "Reciclado", value: unitsLoading ? "…" : formatRecycled(view.totals).join(" + "), icon: Scale },
     { label: "Recicladores", value: view.recyclers, icon: UserCheck },
-    { label: "FC Creditado / Debitado", value: `+${fmt(view.credits, 2)} / -${fmt(view.debits, 2)}`, icon: Coins },
+    { label: "FC Creditado / Debitado", value: `+${formatCoins(view.credits)} / -${formatCoins(view.debits)}`, icon: Coins },
     { label: "Resgates", value: view.redemptions, sub: `${view.txCount} transações`, icon: ShoppingBag },
   ];
 
@@ -160,8 +171,8 @@ const AdminReports = () => {
                         {i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}
                       </td>
                       <td className="py-2 pr-2 text-foreground">{r.name}</td>
-                      <td className="py-2 pr-2 text-right tabular-nums font-medium text-foreground">{fmt(r.kg)} kg</td>
-                      <td className="py-2 pr-2 text-right tabular-nums text-primary">{fmt(r.fc, 2)}</td>
+                      <td className="py-2 pr-2 text-right tabular-nums font-medium text-foreground">{formatRecycled(r.totals).join(" + ")}</td>
+                      <td className="py-2 pr-2 text-right tabular-nums text-primary">{formatCoins(r.fc)}</td>
                       <td className="py-2 text-right tabular-nums text-muted-foreground">{r.count}</td>
                     </tr>
                   ))}
@@ -179,20 +190,17 @@ const AdminReports = () => {
             <p className="py-8 text-center text-sm text-muted-foreground">Sem dados.</p>
           ) : (
             <div className="space-y-3">
-              {view.materials.map(([m, kg]) => {
-                const pct = view.totalKg ? (kg / view.totalKg) * 100 : 0;
-                return (
-                  <div key={m}>
-                    <div className="mb-1 flex justify-between text-sm">
-                      <span className="capitalize text-foreground">{m}</span>
-                      <span className="tabular-nums text-muted-foreground">{fmt(kg)} kg · {fmt(pct, 0)}%</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-muted">
-                      <div className="h-2 rounded-full bg-primary" style={{ width: `${pct}%` }} />
-                    </div>
+              {view.materials.map((m) => (
+                <div key={m.name}>
+                  <div className="mb-1 flex justify-between text-sm">
+                    <span className="capitalize text-foreground">{m.name}</span>
+                    <span className="tabular-nums text-muted-foreground">{formatNumber(m.quantity)} {m.unit} · {formatNumber(m.pct, 0)}%</span>
                   </div>
-                );
-              })}
+                  <div className="h-2 rounded-full bg-muted">
+                    <div className="h-2 rounded-full bg-primary" style={{ width: `${m.pct}%` }} />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

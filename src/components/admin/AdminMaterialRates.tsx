@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { formatFC } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2 } from "lucide-react";
@@ -138,7 +139,7 @@ const AdminMaterialRates = () => {
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums text-foreground">{Number(r.quantity_per_fenix)}</td>
                   <td className="px-4 py-3 text-muted-foreground">{r.unit}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-primary font-bold">{Number(r.fenix_per_unit)} FC</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-primary font-bold">{formatFC(r.fenix_per_unit)}</td>
                   <td className="px-4 py-3 text-center">{r.active ? "✅" : "❌"}</td>
                   <td className="px-4 py-3 text-center">
                     <div className="flex justify-center gap-1">

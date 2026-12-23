@@ -6,7 +6,8 @@
 - O extrato (`transactions`) é imutável: não há atualização nem exclusão de lançamentos.
 - Saldo, nível e volumes reciclados **nunca** podem ser alterados diretamente pelo usuário — triggers de proteção revertem qualquer tentativa; somente administradores e as funções financeiras internas alteram esses campos.
 - Lançamentos do admin passam por `admin_record_transaction`, que grava extrato e saldo na mesma operação e calcula a reciclagem no servidor.
-- Níveis do usuário são derivados do volume reciclado acumulado.
+- Níveis do usuário são derivados do total reciclado em **kg**; litros e unidades aparecem separados e não contam para o nível.
+- A unidade vem de `material_rates` pelo nome do material. Material desativado ou renomeado é exibido como kg (`src/lib/recycling.ts`).
 
 ## Resgates
 

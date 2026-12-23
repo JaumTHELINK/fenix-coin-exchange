@@ -1,6 +1,8 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { formatFC } from "@/lib/format";
+import { categoryLabel } from "@/lib/statement";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -105,7 +107,7 @@ const AdminTransactions = () => {
       if (txMode === "debito") {
         const profile = profiles.find(p => p.user_id === selectedUser);
         if ((profile?.balance ?? 0) < effectiveAmount) {
-          throw new Error(`Saldo insuficiente. Saldo atual: ${profile?.balance ?? 0} FC.`);
+          throw new Error(`Saldo insuficiente. Saldo atual: ${formatFC(profile?.balance)}.`);
         }
       }
 
@@ -197,7 +199,7 @@ const AdminTransactions = () => {
                   <PopoverTrigger asChild>
                     <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
                       {selectedProfile
-                        ? `${selectedProfile.full_name || selectedProfile.email} (${selectedProfile.balance} FC)`
+                        ? `${selectedProfile.full_name || selectedProfile.email} (${formatFC(selectedProfile.balance)})`
                         : "Buscar usuário..."}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -217,7 +219,7 @@ const AdminTransactions = () => {
                               <Check className={cn("mr-2 h-4 w-4", selectedUser === p.user_id ? "opacity-100" : "opacity-0")} />
                               <div className="flex flex-col">
                                 <span>{p.full_name || "Sem nome"}</span>
-                                <span className="text-xs text-muted-foreground">{p.email} — {p.balance} FC</span>
+                                <span className="text-xs text-muted-foreground">{p.email} — {formatFC(p.balance)}</span>
                               </div>
                             </CommandItem>
                           ))}
@@ -249,7 +251,7 @@ const AdminTransactions = () => {
                   {calculatedFC > 0 && (
                     <div className="rounded-lg bg-primary/10 p-3 text-center">
                       <span className="text-sm text-muted-foreground">Valor calculado:</span>
-                      <p className="text-xl font-bold text-primary">+{Math.round(calculatedFC * 100) / 100} FC</p>
+                      <p className="text-xl font-bold text-primary">+{formatFC(effectiveAmount)}</p>
                     </div>
                   )}
                 </>
@@ -262,7 +264,7 @@ const AdminTransactions = () => {
                   <Input type="number" min="0" step="0.01" placeholder="0.00" value={manualAmount} onChange={e => setManualAmount(e.target.value)} />
                   {txMode === "debito" && selectedProfile && Number(manualAmount) > (selectedProfile.balance ?? 0) && (
                     <p className="text-xs text-destructive">
-                      Saldo insuficiente. Saldo atual: {selectedProfile.balance} FC
+                      Saldo insuficiente. Saldo atual: {formatFC(selectedProfile.balance)}
                     </p>
                   )}
                 </div>
@@ -355,11 +357,11 @@ const AdminTransactions = () => {
                   </td>
                   <td className="px-4 py-3 text-foreground">{t.profile?.full_name || t.profile?.email || "—"}</td>
                   <td className="px-4 py-3 text-muted-foreground">{t.description}</td>
-                  <td className="px-4 py-3 text-muted-foreground capitalize">{t.category}</td>
+                  <td className="px-4 py-3 text-muted-foreground capitalize">{categoryLabel(t.category)}</td>
                   <td className="px-4 py-3 text-right">
                     <span className={`inline-flex items-center gap-1 tabular-nums font-medium ${t.type === "credit" ? "text-primary" : "text-destructive"}`}>
                       {t.type === "credit" ? <ArrowUpCircle className="h-3 w-3" /> : <ArrowDownCircle className="h-3 w-3" />}
-                      {t.type === "credit" ? "+" : "-"}{Number(t.amount)} FC
+                      {t.type === "credit" ? "+" : "-"}{formatFC(t.amount)}
                     </span>
                   </td>
                 </tr>

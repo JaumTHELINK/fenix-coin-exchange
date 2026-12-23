@@ -9,7 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Store as StoreIcon, Plus, Pencil, Trash2, Upload, X, Image as ImageIcon, RotateCcw, Eye, EyeOff, Save, ClipboardList, Phone, Settings, ClipboardPaste } from "lucide-react";
 
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { matchesOrderFilters } from "@/lib/orders";
+import { formatFC } from "@/lib/format";
 import { clipboardErrorMessage, fileFromPasteEvent, readImageFromClipboard, SUPPORTED_IMAGE_HINT } from "@/lib/clipboard-image";
 import { compressImage } from "@/lib/compress-image";
 
@@ -73,6 +76,7 @@ const MinhaLoja = () => {
   const [logoUploading, setLogoUploading] = useState(false);
   const logoRef = useRef<HTMLInputElement>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [orderToCancel, setOrderToCancel] = useState<{ id: string; customer_name: string | null; product_name: string; quantity: number; total_fc: number } | null>(null);
 
   // ---- Order filters ----
   const [filterDate, setFilterDate] = useState("");
@@ -303,16 +307,13 @@ const MinhaLoja = () => {
       toast({ title: "Pedido cancelado", description: "O valor foi devolvido ao cliente." });
     },
     onError: (err: any) => toast({ title: "Erro", description: err.message, variant: "destructive" }),
+    onSettled: () => setOrderToCancel(null),
   });
 
   // Aplica filtros nos pedidos
-  const filteredOrders = orders.filter((o) => {
-    const matchDate = !filterDate || new Date(o.created_at).toISOString().slice(0, 10) === filterDate;
-    const matchClient = !filterClient || (o.customer_name || "").toLowerCase().includes(filterClient.toLowerCase());
-    const matchProduct = !filterProduct || (o.product_name || "").toLowerCase().includes(filterProduct.toLowerCase());
-    const matchStatus = !filterStatus || o.status === filterStatus;
-    return matchDate && matchClient && matchProduct && matchStatus;
-  });
+  const filteredOrders = orders.filter((o) =>
+    matchesOrderFilters(o, { date: filterDate, client: filterClient, product: filterProduct, status: filterStatus }),
+  );
 
   // Agrupa pedidos: pendentes (destaque), recebidos recentes (<= 1 dia) e arquivados (> 1 dia)
   const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -355,7 +356,7 @@ const MinhaLoja = () => {
                 </td>
                 <td className="px-4 py-3 text-foreground">{o.product_name}</td>
                 <td className="px-4 py-3 text-center tabular-nums text-foreground">{o.quantity}</td>
-                <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">{Number(o.total_fc)} FC</td>
+                <td className="px-4 py-3 whitespace-nowrap text-right tabular-nums font-medium text-foreground">{formatFC(o.total_fc)}</td>
                 <td className="px-4 py-3">
                   {o.status === "entregue" ? (
                     <Badge variant="default" className="text-xs">Entregue</Badge>
@@ -376,7 +377,7 @@ const MinhaLoja = () => {
                         size="sm"
                         variant="outline"
                         className="h-8 text-xs border-destructive text-destructive hover:bg-destructive/10"
-                        onClick={() => cancelOrder.mutate(o.id)}
+                        onClick={() => setOrderToCancel(o)}
                         disabled={cancelOrder.isPending}
                       >
                         Cancelar
@@ -444,11 +445,11 @@ const MinhaLoja = () => {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl bg-gradient-to-r from-primary to-primary/80 px-6 py-4 text-primary-foreground">
           <p className="text-sm font-medium text-primary-foreground/80">Saldo disponível</p>
-          <p className="text-2xl font-bold tabular-nums">{Number(profile?.balance ?? 0)} FC</p>
+          <p className="text-2xl font-bold tabular-nums">{formatFC(profile?.balance)}</p>
         </div>
         <div className="rounded-xl bg-card px-6 py-4 shadow-card">
           <p className="text-sm font-medium text-muted-foreground">Saldo pendente</p>
-          <p className="text-2xl font-bold tabular-nums text-foreground">{Number(profile?.pending_balance ?? 0)} FC</p>
+          <p className="text-2xl font-bold tabular-nums text-foreground">{formatFC(profile?.pending_balance)}</p>
           <p className="mt-1 text-xs text-muted-foreground">Pedidos entregues são liberados no 5º dia útil de cada mês.</p>
         </div>
       </div>
@@ -561,6 +562,23 @@ const MinhaLoja = () => {
           </>
         )}
       </section>
+
+      <AlertDialog open={!!orderToCancel} onOpenChange={(open) => { if (!open && !cancelOrder.isPending) setOrderToCancel(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancelar pedido?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {orderToCancel?.quantity}x {orderToCancel?.product_name} — {orderToCancel?.customer_name || "cliente sem nome"}. O cliente receberá {formatFC(orderToCancel?.total_fc)} de volta. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelOrder.isPending}>Voltar</AlertDialogCancel>
+            <Button variant="destructive" disabled={cancelOrder.isPending} onClick={() => { if (orderToCancel) cancelOrder.mutate(orderToCancel.id); }}>
+              {cancelOrder.isPending ? "Cancelando..." : "Cancelar pedido"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Store data */}
       <Dialog open={showStoreDialog} onOpenChange={setShowStoreDialog}>
@@ -694,7 +712,7 @@ const MinhaLoja = () => {
                       )}
                     </td>
                     <td className="px-4 py-3 font-medium text-foreground">{p.name}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-foreground">{Number(p.price_fc)} FC</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatFC(p.price_fc)}</td>
                     <td className="px-4 py-3 text-center">
                       {p.stock === null || p.stock === undefined ? (
                         <span className="text-xs text-muted-foreground">Ilimitado</span>
