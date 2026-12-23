@@ -1,0 +1,1 @@
+-- Executa as migrações pendentes já registradas, incluindo 0006_harden_financial_flows, sem alterar seu conteúdo.
