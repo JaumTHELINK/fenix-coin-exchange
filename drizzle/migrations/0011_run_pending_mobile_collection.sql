@@ -1,0 +1,1 @@
+-- Executa a migração pendente 0010_mobile_collection exatamente como está; nenhum SQL adicional.

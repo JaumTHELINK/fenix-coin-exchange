@@ -84,6 +84,116 @@ export type Database = {
         }
         Relationships: []
       }
+      collection_request_items: {
+        Row: {
+          amount: number | null
+          collected_quantity: number | null
+          estimated_quantity: number | null
+          material: string
+          material_id: string
+          request_id: string
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          collected_quantity?: number | null
+          estimated_quantity?: number | null
+          material: string
+          material_id: string
+          request_id: string
+          unit: string
+        }
+        Update: {
+          amount?: number | null
+          collected_quantity?: number | null
+          estimated_quantity?: number | null
+          material?: string
+          material_id?: string
+          request_id?: string
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_request_items_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "material_rates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collection_request_items_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "collection_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collection_requests: {
+        Row: {
+          address: string
+          collected_at: string | null
+          collector_id: string | null
+          created_at: string
+          estimated_fc: number | null
+          finished_at: string | null
+          id: string
+          neighborhood: string
+          notes: string
+          origin: string
+          period: string
+          phone: string
+          preferred_date: string | null
+          review_reason: string | null
+          reviewed_by: string | null
+          status: string
+          total_fc: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string
+          collected_at?: string | null
+          collector_id?: string | null
+          created_at?: string
+          estimated_fc?: number | null
+          finished_at?: string | null
+          id?: string
+          neighborhood: string
+          notes?: string
+          origin?: string
+          period?: string
+          phone?: string
+          preferred_date?: string | null
+          review_reason?: string | null
+          reviewed_by?: string | null
+          status?: string
+          total_fc?: number | null
+          user_id: string
+        }
+        Update: {
+          address?: string
+          collected_at?: string | null
+          collector_id?: string | null
+          created_at?: string
+          estimated_fc?: number | null
+          finished_at?: string | null
+          id?: string
+          neighborhood?: string
+          notes?: string
+          origin?: string
+          period?: string
+          phone?: string
+          preferred_date?: string | null
+          review_reason?: string | null
+          reviewed_by?: string | null
+          status?: string
+          total_fc?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       contact_messages: {
         Row: {
           created_at: string
@@ -145,6 +255,92 @@ export type Database = {
           unit?: string
         }
         Relationships: []
+      }
+      mobile_collection_settings: {
+        Row: {
+          id: boolean
+          max_collection_fc: number
+          max_daily_fc: number
+          min_request_fc: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          max_collection_fc?: number
+          max_daily_fc?: number
+          min_request_fc?: number
+        }
+        Update: {
+          id?: boolean
+          max_collection_fc?: number
+          max_daily_fc?: number
+          min_request_fc?: number
+        }
+        Relationships: []
+      }
+      mobile_collectors: {
+        Row: {
+          active: boolean
+          created_at: string
+          material_ids: string[]
+          neighborhoods: string[]
+          photo_path: string | null
+          schedule: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          material_ids?: string[]
+          neighborhoods: string[]
+          photo_path?: string | null
+          schedule?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          material_ids?: string[]
+          neighborhoods?: string[]
+          photo_path?: string | null
+          schedule?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mobile_material_rates: {
+        Row: {
+          active: boolean
+          fenix_per_unit: number
+          material_id: string
+          quantity_per_fenix: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          fenix_per_unit?: number
+          material_id: string
+          quantity_per_fenix: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          fenix_per_unit?: number
+          material_id?: string
+          quantity_per_fenix?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mobile_material_rates_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: true
+            referencedRelation: "material_rates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       monitoring_alerts: {
         Row: {
@@ -646,6 +842,7 @@ export type Database = {
           amount: number
           category: string
           collection_point_id: string | null
+          collection_request_id: string | null
           created_at: string
           description: string
           id: string
@@ -661,6 +858,7 @@ export type Database = {
           amount: number
           category?: string
           collection_point_id?: string | null
+          collection_request_id?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -675,6 +873,7 @@ export type Database = {
           amount?: number
           category?: string
           collection_point_id?: string | null
+          collection_request_id?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -691,6 +890,13 @@ export type Database = {
             columns: ["collection_point_id"]
             isOneToOne: false
             referencedRelation: "collection_points"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_collection_request_id_fkey"
+            columns: ["collection_request_id"]
+            isOneToOne: false
+            referencedRelation: "collection_requests"
             referencedColumns: ["id"]
           },
         ]
@@ -720,6 +926,10 @@ export type Database = {
     }
     Functions: {
       _compute_db_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_collection_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_record_transaction: {
         Args: {
           _amount?: number
@@ -732,12 +942,55 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_review_collection: {
+        Args: { _action: string; _expected_total?: number; _request_id: string }
+        Returns: undefined
+      }
       available_partner_store_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      can_view_collector_photo: { Args: { _path: string }; Returns: boolean }
+      cancel_collection: { Args: { _request_id: string }; Returns: undefined }
       cancel_store_order: { Args: { _order_id: string }; Returns: Json }
       cleanup_old_orders: { Args: Record<PropertyKey, never>; Returns: number }
+      collection_request_json: {
+        Args: {
+          _contact: boolean
+          _request: Omit<
+            Database["public"]["Tables"]["collection_requests"]["Row"],
+            Database["public"]["Tables"]["collection_requests"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      collector_covers: {
+        Args: {
+          _collector_id: string
+          _material_ids: string[]
+          _neighborhood: string
+        }
+        Returns: boolean
+      }
+      collector_record_collection: {
+        Args: {
+          _code?: string
+          _items: Json
+          _neighborhood?: string
+          _request_id: string
+          _without_phone?: boolean
+        }
+        Returns: Json
+      }
+      collector_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      collector_update_request: {
+        Args: { _action: string; _request_id: string }
+        Returns: undefined
+      }
+      confirm_collection: {
+        Args: { _accept: boolean; _expected_total: number; _request_id: string }
+        Returns: string
+      }
       credit_recycling: {
         Args: {
           _collection_point_id: string
@@ -751,6 +1004,8 @@ export type Database = {
       }
       deliver_store_order: { Args: { _order_id: string }; Returns: Json }
       find_recycler: { Args: { _code: string }; Returns: Json }
+      finish_collection: { Args: { _request_id: string }; Returns: undefined }
+      format_fc: { Args: { _amount: number }; Returns: string }
       generate_short_code: { Args: Record<PropertyKey, never>; Returns: string }
       get_db_metrics: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
@@ -760,15 +1015,32 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_active_admin: { Args: { _user_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_fifth_business_day: { Args: { _d: string }; Returns: boolean }
+      is_mobile_collector: { Args: { _user_id: string }; Returns: boolean }
       is_point_operator: {
         Args: { _collection_point_id?: string; _user_id: string }
         Returns: boolean
       }
       is_store_available: { Args: { _store_id: string }; Returns: boolean }
       mark_notifications_read: { Args: { _id?: string }; Returns: undefined }
+      mobile_collection_areas: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          neighborhood: string
+          schedules: string[]
+        }[]
+      }
+      my_collection_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       normalize_short_code: { Args: { _code: string }; Returns: string }
+      notify_user: {
+        Args: { _body: string; _link: string; _title: string; _user_id: string }
+        Returns: undefined
+      }
       operator_recent_records: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -799,6 +1071,16 @@ export type Database = {
         Args: { _code: string; _confirm?: boolean }
         Returns: Json
       }
+      price_mobile_items: {
+        Args: { _items: Json }
+        Returns: {
+          amount: number
+          material: string
+          material_id: string
+          quantity: number
+          unit: string
+        }[]
+      }
       process_system_order: {
         Args: {
           _order_id: string
@@ -823,6 +1105,7 @@ export type Database = {
         Args: { _product_id: string; _quantity?: number }
         Returns: Json
       }
+      release_collection: { Args: { _request_id: string }; Returns: undefined }
       release_pending_earnings: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -830,6 +1113,22 @@ export type Database = {
       release_pending_if_due: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      request_collection: {
+        Args: {
+          _address: string
+          _items: Json
+          _neighborhood: string
+          _notes: string
+          _period: string
+          _phone: string
+          _preferred_date: string
+        }
+        Returns: string
+      }
+      send_collection_to_review: {
+        Args: { _reason: string; _request_id: string }
+        Returns: undefined
       }
     }
     Enums: {
