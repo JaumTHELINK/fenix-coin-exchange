@@ -64,6 +64,13 @@
       "when": 1798059522086,
       "tag": "0008_orders_notifications_operators",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798146942192,
+      "tag": "0009_apply_orders_notifications_operators",
+      "breakpoints": true
     }
   ]
 }

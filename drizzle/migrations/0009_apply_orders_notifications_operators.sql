@@ -1,0 +1,1 @@
+-- Aplica a migração pendente 0008_orders_notifications_operators exatamente como está no arquivo.
