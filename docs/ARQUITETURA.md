@@ -32,6 +32,7 @@ src/
   components/
     admin/          Painéis do administrador (uma aba por arquivo)
     ui/             shadcn/ui
+    collection/     Peças da coleta móvel
     codes/          QR e códigos de reciclador e de retirada
     DashboardLayout.tsx, AppSidebar.tsx, ProtectedRoute.tsx
   contexts/AuthContext.tsx   Sessão, perfil e papéis do usuário
@@ -56,6 +57,8 @@ docs/                        Esta documentação
 | `/pontos` | autenticado | Pontos de coleta e materiais aceitos |
 | `/extrato` | autenticado | Histórico de transações em FC |
 | `/pedidos` | autenticado | Pedidos do cliente e código de retirada |
+| `/coleta` | autenticado | Pedido de coleta em casa e confirmação do morador |
+| `/coletor` | coletor móvel ativo | Coletas disponíveis, aceitas e registro da pesagem |
 | `/simulador` | autenticado | Estimativa de FC por material |
 | `/conquistas` | autenticado | Nível, meta mensal, medalhas e ranking |
 | `/notificacoes` | autenticado | Avisos dos últimos 90 dias |
@@ -70,7 +73,7 @@ Cada página e cada aba do admin é carregada sob demanda (`React.lazy`). A aba 
 
 ## Painel administrativo (abas)
 
-Usuários, Transações, Produtos (próprios + somente leitura de parceiros), Lojas, Pontos de coleta, Taxas de material, Categorias de produto, Promoções, Contatos, Relatórios e Monitoramento do banco.
+Usuários, Transações, Produtos (próprios + somente leitura de parceiros), Lojas, Pontos de coleta, Coleta móvel (coletas, coletores, preços e limites), Taxas de material, Categorias de produto, Promoções, Contatos, Relatórios e Monitoramento do banco.
 
 ## Edge Functions
 

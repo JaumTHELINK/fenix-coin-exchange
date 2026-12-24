@@ -15,6 +15,19 @@
 - O operador só credita nos próprios pontos, nunca para si, e não acessa o painel admin. Cada crédito guarda quem registrou.
 - O reciclador é identificado pelo QR/código de Meu Perfil ou pelo CPF/CNPJ.
 
+## Coleta móvel
+
+1. O administrador define os preços em Admin → Coleta Móvel e cadastra os coletores, com bairros, horários e materiais.
+2. O morador pede a coleta (até 3 em aberto) acima do pedido mínimo. O mínimo é em FC estimado, pois os materiais têm unidades diferentes.
+3. O coletor vê só bairro, data e materiais; endereço, telefone e observações aparecem depois do aceite e somem quando a coleta é encerrada.
+4. O coletor registra a pesagem. Nada é creditado até o morador confirmar no próprio celular. Ele também pode pedir correção.
+5. Vão para aprovação do administrador: valor acima do limite por coleta ou do limite diário do coletor, morador sem celular (identificado por CPF/CNPJ) e coletor pausado.
+
+- O preço da coleta móvel é sempre menor que o do ponto fixo; o banco recusa mudanças que quebrem essa regra em qualquer das tabelas.
+- O valor vem da tabela vigente na pesagem e fica gravado na coleta.
+- Coleta avulsa atende quem não fez pedido e segue as mesmas regras de confirmação.
+- Pausar ou remover um coletor devolve à fila as coletas aceitas. O coletor não atende a própria conta, e um administrador não aprova coleta de que participou.
+
 ## Metas, conquistas e ranking
 
 - Meta mensal e ranking contam FC ganhos com reciclagem; bônus e estornos não entram.

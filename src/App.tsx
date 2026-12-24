@@ -20,6 +20,8 @@ const Loja = lazy(() => import("./pages/Loja"));
 const ProductDetail = lazy(() => import("./pages/ProductDetail"));
 const Pedidos = lazy(() => import("./pages/Pedidos"));
 const PontosColeta = lazy(() => import("./pages/PontosColeta"));
+const ColetaEmCasa = lazy(() => import("./pages/ColetaEmCasa"));
+const Coletor = lazy(() => import("./pages/Coletor"));
 const Simulador = lazy(() => import("./pages/Simulador"));
 const Conquistas = lazy(() => import("./pages/Conquistas"));
 const Extrato = lazy(() => import("./pages/Extrato"));
@@ -53,6 +55,8 @@ const App = () => (
                 <Route path="/loja/:id" element={<ProductDetail />} />
                 <Route path="/pedidos" element={<Pedidos />} />
                 <Route path="/pontos" element={<PontosColeta />} />
+                <Route path="/coleta" element={<ColetaEmCasa />} />
+                <Route path="/coletor" element={<Coletor />} />
                 <Route path="/simulador" element={<Simulador />} />
                 <Route path="/conquistas" element={<Conquistas />} />
                 <Route path="/extrato" element={<Extrato />} />

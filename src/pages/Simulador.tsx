@@ -4,17 +4,21 @@ import { useQuery } from "@tanstack/react-query";
 import { Calculator, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Input } from "@/components/ui/input";
 import { useActiveRates } from "@/hooks/use-active-rates";
+import { useMobileRates } from "@/hooks/use-mobile-rates";
+import QuantityFields from "@/components/collection/QuantityFields";
+import { Button } from "@/components/ui/button";
 import { useAvailableStores } from "@/hooks/use-available-stores";
 import { productAvailable } from "@/lib/catalog";
-import { formatCoins, formatFC, formatNumber } from "@/lib/format";
-import { normalizeUnit } from "@/lib/recycling";
+import { formatCoins, formatFC } from "@/lib/format";
 import { parseQuantity, simulateFC } from "@/lib/simulator";
 
 const Simulador = () => {
   const { user } = useAuth();
-  const { data: rates = [], isLoading } = useActiveRates();
+  const { data: pointRates = [], isLoading } = useActiveRates();
+  const { data: mobileRates = [] } = useMobileRates();
+  const [atHome, setAtHome] = useState(false);
+  const rates = atHome ? mobileRates : pointRates;
   const { data: availableStores = [] } = useAvailableStores();
   const [quantities, setQuantities] = useState<Record<string, string>>({});
 
@@ -42,6 +46,13 @@ const Simulador = () => {
         <p className="text-sm text-muted-foreground">Informe o que você tem em casa e veja quanto pode ganhar.</p>
       </div>
 
+      {mobileRates.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant={atHome ? "outline" : "default"} aria-pressed={!atHome} onClick={() => setAtHome(false)}>Levar ao ponto</Button>
+          <Button size="sm" variant={atHome ? "default" : "outline"} aria-pressed={atHome} onClick={() => setAtHome(true)}>Coleta em casa</Button>
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="rounded-xl bg-card p-5 shadow-card lg:col-span-2">
           {isLoading ? (
@@ -49,34 +60,7 @@ const Simulador = () => {
           ) : rates.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum material disponível no momento.</p>
           ) : (
-            <ul className="divide-y divide-border">
-              {rates.map((r) => {
-                const fc = simulateFC(parseQuantity(quantities[r.id] ?? ""), r);
-                const unit = normalizeUnit(r.unit);
-                return (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <label htmlFor={`qty-${r.id}`} className="min-w-0 flex-1 basis-40">
-                      <span className="block text-sm font-medium text-foreground">{r.material}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {formatNumber(r.quantity_per_fenix)} {unit} = {formatFC(r.fenix_per_unit)}
-                      </span>
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        id={`qty-${r.id}`}
-                        inputMode="decimal"
-                        placeholder="0"
-                        className="w-24 text-right"
-                        value={quantities[r.id] ?? ""}
-                        onChange={(e) => setQuantities((q) => ({ ...q, [r.id]: e.target.value }))}
-                      />
-                      <span className="w-8 text-sm text-muted-foreground">{unit}</span>
-                      <span className={`w-24 text-right text-sm font-bold tabular-nums ${fc > 0 ? "text-primary" : "text-muted-foreground"}`}>{formatFC(fc)}</span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <QuantityFields rates={rates} value={quantities} onChange={setQuantities} />
           )}
         </section>
 
@@ -101,10 +85,10 @@ const Simulador = () => {
               </ul>
             </section>
           )}
-          <Link to="/pontos" className="flex items-center gap-2 rounded-xl bg-accent p-4 text-sm font-medium text-accent-foreground hover:underline">
-            <MapPin className="h-4 w-4" /> Ver onde entregar
+          <Link to={atHome ? "/coleta" : "/pontos"} className="flex items-center gap-2 rounded-xl bg-accent p-4 text-sm font-medium text-accent-foreground hover:underline">
+            <MapPin className="h-4 w-4" /> {atHome ? "Pedir coleta em casa" : "Ver onde entregar"}
           </Link>
-          <p className="text-xs text-muted-foreground">Estimativa pelas taxas de hoje. Vale a medição feita no ponto de coleta.</p>
+          <p className="text-xs text-muted-foreground">Estimativa pelas taxas de hoje. Vale a medição feita na entrega.</p>
         </div>
       </div>
     </div>

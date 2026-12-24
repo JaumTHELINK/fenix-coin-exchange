@@ -9,6 +9,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isLojista: boolean;
   isOperador: boolean;
+  isColetor: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -19,6 +20,7 @@ const AuthContext = createContext<AuthContextType>({
   isAdmin: false,
   isLojista: false,
   isOperador: false,
+  isColetor: false,
   signOut: async () => {},
 });
 
@@ -31,6 +33,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLojista, setIsLojista] = useState(false);
   const [isOperador, setIsOperador] = useState(false);
+  const [isColetor, setIsColetor] = useState(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -40,6 +43,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setIsAdmin(false);
         setIsLojista(false);
         setIsOperador(false);
+        setIsColetor(false);
         setLoading(false);
       } else {
         // Defer role check to avoid Supabase deadlock
@@ -61,14 +65,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const checkRoles = async (userId: string) => {
-    const [{ data }, { data: points }] = await Promise.all([
+    const [{ data }, { data: points }, { data: collector }] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", userId),
       supabase.from("collection_point_operators").select("collection_point_id").eq("user_id", userId).limit(1),
+      supabase.from("mobile_collectors").select("active").eq("user_id", userId).maybeSingle(),
     ]);
     const roles = (data ?? []).map((r) => r.role);
     setIsAdmin(roles.includes("admin"));
     setIsLojista(roles.includes("lojista"));
     setIsOperador(!!points?.length);
+    setIsColetor(!!collector?.active);
     setLoading(false);
   };
 
@@ -77,10 +83,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAdmin(false);
     setIsLojista(false);
     setIsOperador(false);
+    setIsColetor(false);
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, isLojista, isOperador, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, isAdmin, isLojista, isOperador, isColetor, signOut }}>
       {children}
     </AuthContext.Provider>
   );

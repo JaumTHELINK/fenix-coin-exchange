@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      mobile_collection_settings: {
+        Row: { id: boolean; max_collection_fc: number; max_daily_fc: number; min_request_fc: number }
+        ComputedFields: never
+        Insert: { id?: boolean; max_collection_fc?: number; max_daily_fc?: number; min_request_fc?: number }
+        Update: { id?: boolean; max_collection_fc?: number; max_daily_fc?: number; min_request_fc?: number }
+        Relationships: []
+      }
+      mobile_collectors: {
+        Row: { active: boolean; created_at: string; material_ids: string[]; neighborhoods: string[]; photo_path: string | null; schedule: string; user_id: string }
+        ComputedFields: never
+        Insert: { active?: boolean; created_at?: string; material_ids?: string[]; neighborhoods: string[]; photo_path?: string | null; schedule?: string; user_id: string }
+        Update: { active?: boolean; created_at?: string; material_ids?: string[]; neighborhoods?: string[]; photo_path?: string | null; schedule?: string; user_id?: string }
+        Relationships: []
+      }
+      mobile_material_rates: {
+        Row: { active: boolean; fenix_per_unit: number; material_id: string; quantity_per_fenix: number; updated_at: string }
+        ComputedFields: never
+        Insert: { active?: boolean; fenix_per_unit?: number; material_id: string; quantity_per_fenix: number; updated_at?: string }
+        Update: { active?: boolean; fenix_per_unit?: number; material_id?: string; quantity_per_fenix?: number; updated_at?: string }
+        Relationships: []
+      }
       collection_point_operators: {
         Row: {
           collection_point_id: string
@@ -650,6 +671,7 @@ export type Database = {
           description: string
           id: string
           material: string | null
+          collection_request_id: string | null
           recorded_by: string | null
           type: string
           unit: string | null
@@ -665,6 +687,7 @@ export type Database = {
           description?: string
           id?: string
           material?: string | null
+          collection_request_id?: string | null
           recorded_by?: string | null
           type: string
           unit?: string | null
@@ -679,6 +702,7 @@ export type Database = {
           description?: string
           id?: string
           material?: string | null
+          collection_request_id?: string | null
           recorded_by?: string | null
           type?: string
           unit?: string | null
@@ -750,6 +774,22 @@ export type Database = {
         Returns: Json
       }
       deliver_store_order: { Args: { _order_id: string }; Returns: Json }
+      admin_collection_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_review_collection: { Args: { _action: string; _expected_total?: number | null; _request_id: string }; Returns: undefined }
+      cancel_collection: { Args: { _request_id: string }; Returns: undefined }
+      collector_record_collection: {
+        Args: { _code?: string | null; _items: Json; _neighborhood?: string | null; _request_id: string | null; _without_phone?: boolean }
+        Returns: Json
+      }
+      collector_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      collector_update_request: { Args: { _action: string; _request_id: string }; Returns: undefined }
+      confirm_collection: { Args: { _accept: boolean; _expected_total: number; _request_id: string }; Returns: string }
+      mobile_collection_areas: { Args: Record<PropertyKey, never>; Returns: { neighborhood: string; schedules: string[] }[] }
+      my_collection_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      request_collection: {
+        Args: { _address: string; _items: Json; _neighborhood: string; _notes: string; _period: string; _phone: string; _preferred_date: string }
+        Returns: string
+      }
       find_recycler: { Args: { _code: string }; Returns: Json }
       generate_short_code: { Args: Record<PropertyKey, never>; Returns: string }
       get_db_metrics: { Args: Record<PropertyKey, never>; Returns: Json }

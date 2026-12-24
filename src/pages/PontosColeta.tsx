@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { MapPin, Phone, Clock, ExternalLink, Info, ChevronDown, ChevronUp, Coins, Recycle } from "lucide-react";
+import { MapPin, Phone, Clock, ExternalLink, Info, ChevronDown, ChevronUp, Coins, Recycle, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
+import { useMobileRates } from "@/hooks/use-mobile-rates";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 const PontosColeta = () => {
   const { user } = useAuth();
   const [showRates, setShowRates] = useState(false);
+  const { data: mobileRates = [] } = useMobileRates();
 
   const { data: pontos = [] } = useQuery({
     queryKey: ["collection-points"],
@@ -69,7 +71,8 @@ const PontosColeta = () => {
                   <tr className="bg-muted/50">
                     <th className="px-6 py-3 text-left font-medium text-muted-foreground">Material</th>
                     <th className="px-6 py-3 text-center font-medium text-muted-foreground">Quantidade</th>
-                    <th className="px-6 py-3 text-center font-medium text-muted-foreground">Pontos</th>
+                    <th className="px-6 py-3 text-center font-medium text-muted-foreground">No ponto</th>
+                    <th className="px-6 py-3 text-center font-medium text-muted-foreground">Coleta em casa</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -90,6 +93,12 @@ const PontosColeta = () => {
                         <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary tabular-nums">
                           🪙 {formatNumber(rate.fenix_per_unit)} fênix
                         </span>
+                      </td>
+                      <td className="px-6 py-3 text-center tabular-nums text-muted-foreground">
+                        {(() => {
+                          const mobile = mobileRates.find((m) => m.id === rate.id);
+                          return mobile ? `${formatNumber(mobile.quantity_per_fenix)} ${rate.unit} = ${formatNumber(mobile.fenix_per_unit)} fênix` : "Não aceito";
+                        })()}
                       </td>
                     </tr>
                   ))}
@@ -117,6 +126,14 @@ const PontosColeta = () => {
           </div>
         </div>
       </div>
+
+      <Link to="/coleta" className="flex items-center gap-3 rounded-xl bg-card p-5 shadow-card transition-shadow hover:shadow-card-hover">
+        <Truck className="h-5 w-5 shrink-0 text-primary" />
+        <span>
+          <span className="block font-semibold text-foreground">Prefere que busquem em casa?</span>
+          <span className="block text-sm text-muted-foreground">Peça uma coleta. O preço é menor que o do ponto.</span>
+        </span>
+      </Link>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {pontos.map((ponto) => (

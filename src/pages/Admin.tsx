@@ -1,7 +1,7 @@
 import { lazy } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate, useSearchParams } from "react-router-dom";
-import { Users, ShoppingBag, MapPin, Receipt, BarChart3, Settings, Coins, Megaphone, Mail, Store, Activity, ClipboardList } from "lucide-react";
+import { Users, ShoppingBag, MapPin, Receipt, BarChart3, Settings, Coins, Megaphone, Mail, Store, Activity, ClipboardList, Truck } from "lucide-react";
 import PageSuspense from "@/components/PageSuspense";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +9,7 @@ const AdminUsers = lazy(() => import("@/components/admin/AdminUsers"));
 const AdminProducts = lazy(() => import("@/components/admin/AdminProducts"));
 const AdminStores = lazy(() => import("@/components/admin/AdminStores"));
 const AdminCollectionPoints = lazy(() => import("@/components/admin/AdminCollectionPoints"));
+const AdminMobileCollection = lazy(() => import("@/components/admin/AdminMobileCollection"));
 const AdminTransactions = lazy(() => import("@/components/admin/AdminTransactions"));
 const AdminReports = lazy(() => import("@/components/admin/AdminReports"));
 const AdminMaterialRates = lazy(() => import("@/components/admin/AdminMaterialRates"));
@@ -24,6 +25,7 @@ const tabs = [
   { id: "stores", label: "Lojas Parceiras", icon: Store },
   { id: "rates", label: "Taxas de Material", icon: Coins },
   { id: "points", label: "Pontos de Coleta", icon: MapPin },
+  { id: "mobile", label: "Coleta Móvel", icon: Truck },
   { id: "transactions", label: "Transações", icon: Receipt },
   { id: "promotions", label: "Promoções", icon: Megaphone },
   { id: "contacts", label: "Contato", icon: Mail },
@@ -86,6 +88,7 @@ const Admin = () => {
       {activeTab === "stores" && <AdminStores />}
       {activeTab === "rates" && <AdminMaterialRates />}
       {activeTab === "points" && <AdminCollectionPoints />}
+      {activeTab === "mobile" && <AdminMobileCollection />}
       {activeTab === "transactions" && <AdminTransactions />}
       {activeTab === "promotions" && <AdminPromotions />}
       {activeTab === "contacts" && <AdminContacts />}

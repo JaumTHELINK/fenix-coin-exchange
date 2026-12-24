@@ -6,7 +6,7 @@ import { formatCoins, formatFC, formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { csvText, downloadCsv, toCsv } from "@/lib/csv";
 import { monthKey, monthLabel } from "@/lib/dates";
-import { byCollectionPoint, monthlySeries, type ReportTx } from "@/lib/reports";
+import { byCollectionPoint, MOBILE_POINT, monthlySeries, type ReportTx } from "@/lib/reports";
 import { TRANSACTION_CSV_HEADER, transactionCsvRow } from "@/lib/statement";
 import MonthlyChart from "./MonthlyChart";
 import { formatRecycled, recycledTotals, transactionUnit, type RecycledTotals } from "@/lib/recycling";
@@ -41,7 +41,7 @@ const AdminReports = () => {
         supabase.from("products").select("id", { count: "exact", head: true }).eq("active", true),
         supabase.from("collection_points").select("id, name, active"),
         fetchAll<Tx>((f, t) =>
-          supabase.from("transactions").select("user_id, type, amount, category, description, material, weight_kg, unit, collection_point_id, recorded_by, created_at").order("created_at", { ascending: false }).order("id").range(f, t)
+          supabase.from("transactions").select("user_id, type, amount, category, description, material, weight_kg, unit, collection_point_id, recorded_by, collection_request_id, created_at").order("created_at", { ascending: false }).order("id").range(f, t)
         ),
       ]);
       if (points.error) throw points.error;
@@ -92,14 +92,14 @@ const AdminReports = () => {
 
   const monthly = useMemo(() => monthlySeries(data?.txs ?? []), [data]);
   const pointNames = new Map((data?.points ?? []).map((p) => [p.id, p.active ? p.name : `${p.name} (inativo)`]));
-  const pointName = (id: string | null) => (id ? pointNames.get(id) ?? "Ponto removido" : "Sem ponto informado");
+  const pointName = (id: string | null) => (id === MOBILE_POINT ? "Coleta móvel" : id ? pointNames.get(id) ?? "Ponto removido" : "Sem ponto informado");
 
   const exportCsv = () => {
     const names = new Map((data?.profiles ?? []).map((p: any) => [p.user_id, p.full_name || "Sem nome"]));
     const rows = view.txs.map((t) => [
       ...transactionCsvRow(t, units ?? new Map()),
       csvText(names.get(t.user_id) ?? "Usuário removido"),
-      csvText(t.collection_point_id ? pointName(t.collection_point_id) : ""),
+      csvText(t.collection_request_id ? pointName(MOBILE_POINT) : t.collection_point_id ? pointName(t.collection_point_id) : ""),
       csvText(t.recorded_by ? names.get(t.recorded_by) ?? "Usuário removido" : ""),
     ]);
     downloadCsv(toCsv([...TRANSACTION_CSV_HEADER, "Usuário", "Ponto de coleta", "Registrado por"], rows), `relatorio-${period === "all" ? "completo" : period}`);

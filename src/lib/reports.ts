@@ -12,6 +12,7 @@ export interface ReportTx {
   unit: string | null;
   collection_point_id: string | null;
   recorded_by: string | null;
+  collection_request_id: string | null;
   created_at: string;
 }
 
@@ -29,6 +30,9 @@ export function monthlySeries(txs: readonly ReportTx[], count = 12, now = new Da
   return [...rows.values()];
 }
 
+/** Identifica a coleta móvel no resultado por ponto. */
+export const MOBILE_POINT = "mobile";
+
 export interface PointSummary {
   id: string | null;
   fc: number;
@@ -40,12 +44,15 @@ export interface PointSummary {
 /** Resultado por ponto de coleta; `id` nulo reúne lançamentos sem ponto informado. */
 export function byCollectionPoint(txs: readonly ReportTx[], units: MaterialUnits): PointSummary[] {
   const groups = new Map<string | null, ReportTx[]>();
-  for (const t of txs.filter(isRecycling)) groups.set(t.collection_point_id, [...(groups.get(t.collection_point_id) ?? []), t]);
+  for (const t of txs.filter(isRecycling)) {
+    const id = t.collection_request_id ? MOBILE_POINT : t.collection_point_id;
+    groups.set(id, [...(groups.get(id) ?? []), t]);
+  }
   return [...groups.entries()]
     .map(([id, list]) => ({
       id,
       fc: list.reduce((sum, t) => sum + Number(t.amount), 0),
-      deliveries: list.length,
+      deliveries: new Set(list.map((t) => t.collection_request_id ?? t)).size,
       recyclers: new Set(list.map((t) => t.user_id)).size,
       totals: recycledTotals(list, units),
     }))

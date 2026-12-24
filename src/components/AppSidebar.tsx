@@ -1,7 +1,7 @@
 import { BrandLogo } from "@/components/BrandLogo";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, ShoppingBag, MapPin, Receipt, LogOut, Shield, Menu, X, Store, Bell, Calculator, ClipboardList, Recycle, Trophy } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, MapPin, Receipt, LogOut, Shield, Menu, X, Store, Bell, Calculator, ClipboardList, Recycle, Trophy, Truck, House } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatCoins } from "@/lib/format";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,6 +14,7 @@ const navItems = [
   { label: "Loja", icon: ShoppingBag, path: "/loja" },
   { label: "Meus Pedidos", icon: ClipboardList, path: "/pedidos" },
   { label: "Pontos de Coleta", icon: MapPin, path: "/pontos" },
+  { label: "Coleta em Casa", icon: House, path: "/coleta" },
   { label: "Simulador", icon: Calculator, path: "/simulador" },
   { label: "Metas e Conquistas", icon: Trophy, path: "/conquistas" },
   { label: "Extrato", icon: Receipt, path: "/extrato" },
@@ -32,6 +33,10 @@ const operadorItems = [
   { label: "Registrar Coleta", icon: Recycle, path: "/operador" },
 ];
 
+const coletorItems = [
+  { label: "Coleta Móvel", icon: Truck, path: "/coletor" },
+];
+
 const UnreadBadge = ({ count }: { count: number }) => (
   <span className="rounded-full bg-destructive px-1.5 text-xs font-semibold tabular-nums text-destructive-foreground">{count > 9 ? "9+" : count}</span>
 );
@@ -39,7 +44,7 @@ const UnreadBadge = ({ count }: { count: number }) => (
 const AppSidebar = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, signOut, isAdmin, isLojista, isOperador } = useAuth();
+  const { user, signOut, isAdmin, isLojista, isOperador, isColetor } = useAuth();
   const { unread } = useNotifications();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -64,7 +69,7 @@ const AppSidebar = () => {
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "Usuário";
   const balance = profile?.balance ?? 0;
 
-  const allNavItems = [...navItems, ...(isOperador ? operadorItems : []), ...(isLojista ? lojistaItems : []), ...(isAdmin ? adminItems : [])];
+  const allNavItems = [...navItems, ...(isOperador ? operadorItems : []), ...(isColetor ? coletorItems : []), ...(isLojista ? lojistaItems : []), ...(isAdmin ? adminItems : [])];
 
   const sidebarContent = (
     <>

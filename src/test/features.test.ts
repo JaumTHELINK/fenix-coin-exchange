@@ -10,7 +10,7 @@ import { parseQuantity, simulateFC } from "@/lib/simulator";
 const at = (y: number, m: number, d = 10, h = 12) => new Date(y, m - 1, d, h).toISOString();
 const tx = (over: Partial<ReportTx> = {}): ReportTx => ({
   user_id: "a", type: "credit", amount: 10, category: "reciclagem", description: "", material: "Plástico", weight_kg: 5,
-  unit: "kg", collection_point_id: "p1", recorded_by: null, created_at: at(2026, 12), ...over,
+  unit: "kg", collection_point_id: "p1", recorded_by: null, collection_request_id: null, created_at: at(2026, 12), ...over,
 });
 const none = new Map<string, string>();
 
